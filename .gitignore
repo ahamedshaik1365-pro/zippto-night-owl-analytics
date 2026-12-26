@@ -1,0 +1,16 @@
+node_modules/
+/data/
+/_local/
+*.log
+.env
+
+# Raw challenge data & local financial assumptions
+*.csv
+cost_sheet.json
+public/dashboard-orders.json
+public/dashboard-cube.json
+
+# Internal audit & playbook notes (never commit)
+PRD.md
+ZIPPTO_PROJECT_AUDIT.md
+clean_ai_engineering_playbook.md

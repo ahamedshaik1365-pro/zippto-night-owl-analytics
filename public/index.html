@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f9fc">
+  <title>Zippto Intelligence · Night Owl Analytics</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview">
+        <span class="brandmark">Z<span>↗</span></span>
+        <span><b>ZIPTTO</b><small>INTELLIGENCE</small></span>
+      </a>
+      <div class="workspace"><span class="dot"></span>Night Owl Analytics</div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav id="nav">
+        <button class="nav-item active" data-page="overview"><i>◫</i>Overview</button>
+        <button class="nav-item" data-page="economics"><i>◉</i>Night vs Day</button>
+        <button class="nav-item" data-page="customers"><i>♙</i>Customer intelligence</button>
+        <button class="nav-item" data-page="experiment"><i>⚗</i>Experiment lab</button>
+        <button class="nav-item" data-page="quality"><i>✓</i>Data quality</button>
+        <button class="nav-item" data-page="questions"><i>▤</i>12 business questions</button>
+        <button class="nav-item" data-page="ask"><i>✳</i>Metric &amp; SQL explorer</button>
+        <button class="nav-item" data-page="memo"><i>▧</i>CFO memo</button>
+        <button class="nav-item" data-page="forecast"><i>⌁</i>Night forecast</button>
+        <button class="nav-item" data-page="ai"><i>✳</i>AI judgment</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="status">
+          <span class="pulse"></span>
+          <span><b>Data pipeline ready</b><small>16 weeks · verified metrics</small></span>
+        </div>
+        <div class="profile">
+          <div class="avatar">Z</div>
+          <span><b>Zippto Analytics</b><small>Executive workspace</small></span>
+          <span class="more">···</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="menu">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <b id="crumb">Overview</b></div>
+        <div class="top-actions">
+          <span class="period" id="period">◷ &nbsp;Loading period</span>
+          <button class="icon-btn" title="Refresh analysis" id="refresh">↻</button>
+          <div class="user">Z</div>
+        </div>
+      </header>
+      <div class="content" id="content">
+        <div class="loading">
+          <div class="spinner"></div>
+          <b>Preparing your intelligence workspace</b>
+          <span>Loading verified metrics from the analytical layer</span>
+        </div>
+      </div>
+      <footer>ZIPTTO INTELLIGENCE <span>·</span> Understand the Night. Optimise the Business.</footer>
+    </main>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

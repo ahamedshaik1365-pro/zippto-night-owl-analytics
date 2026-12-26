@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zippto Night Owl — CFO Decision Memo</title>
+<style>
+  @page { size: A4; margin: 11mm 13mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #16181d; line-height: 1.35; font-size: 9.6pt; margin: 0; }
+  h1 { font-size: 15pt; margin: 0 0 4px; color: #0f172a; }
+  h2 { font-size: 10.8pt; margin: 10px 0 4px; color: #1e293b; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+  p, li { margin: 3px 0; }
+  ol, ul { padding-left: 18px; margin: 4px 0; }
+  .meta { font-size: 8.8pt; color: #475569; margin-bottom: 8px; }
+  .decision { background: #eff6ff; border-left: 4px solid #1d4ed8; padding: 8px 10px; font-weight: 700; margin: 8px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 8.5pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 3px 5px; text-align: left; }
+  th { background: #f1f5f9; font-weight: 700; }
+  .num { text-align: right; }
+  .pos { color: #15803d; font-weight: 700; }
+  .neg { color: #b91c1c; font-weight: 700; }
+  .note { background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px 8px; font-size: 8.5pt; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>ZIPTTO NIGHT OWL — CFO DECISION MEMO</h1>
+    <div class="meta">Source coverage: 2026-08-03–2026-11-22 (16 wks) &nbsp;|&nbsp; Night launch &amp; experiment: 2026-09-28–2026-11-22 (8 wks) &nbsp;|&nbsp; Night window: 00:00–03:59 IST</div>
+    <div class="decision">Decision: Stop the ₹25 night delivery-fee waiver and retain the fee. Consolidate Gurugram &amp; Hyderabad night hubs (4 → 2 stores each) until volume reaches 39 orders/store-night.</div>
+    <h2>Key Evidence</h2>
+    <ol>
+      <li><b>Night operations lose money fully loaded, but the waiver drives the gap in top cities.</b> Fully loaded night CM is ₹-24.36/order after the ₹20,60,800 fixed pool (16 stores × 56 nights × ₹2,300). Variable CM before store cost is ₹45.87 blended: <b>₹59.13</b> when customers pay ₹25 vs <b>₹34.43</b> when waived.</li>
+      <li><b>The ₹25 waiver cuts contribution by one-third with zero conversion or AOV gain.</b> Variable contribution/assigned user drops from ₹38.44 to ₹25.71 (₹-12.73, Holm p=0.002). Conversion (21.53% vs 21.18%, p=0.731) and purchaser AOV (₹473.89 vs ₹474.34, p=0.888) are statistically flat.</li>
+      <li><b>Frequency lift is driven by novelty and fades to zero.</b> Pooled ITT lift is +14.85% (95% CI 10.09%–19.83%), decaying from +36.6% in Week 1 to ~0% in Week 8 (interaction slope -0.0034/wk, permutation p=0.0005).</li>
+    </ol>
+    <h2>Break-Even &amp; City Profitability Under Restored ₹25 Fee</h2>
+    <p>Break-even drops from <b>67 orders/store-night</b> (100% waived) to <b>39 orders/store-night</b> once the ₹25 fee is restored. Bengaluru and Mumbai already exceed 39 orders/store-night and turn immediately profitable:</p>
+    <table>
+      <thead><tr><th>City</th><th class="num">Night Orders</th><th class="num">Ord/Store-Night</th><th class="num">Current CM</th><th class="num">Restored ₹25 CM</th><th class="num">8-Wk Net Profit</th><th>Recommended Action</th></tr></thead>
+      <tbody><tr>
+        <td><b>Bengaluru</b></td>
+        <td class="num">10,070</td>
+        <td class="num">45.0</td>
+        <td class="num neg">₹-4.69</td>
+        <td class="num pos">₹8.56</td>
+        <td class="num pos">₹86,222</td>
+        <td>Keep open; end ₹25 waiver</td>
+      </tr><tr>
+        <td><b>Mumbai</b></td>
+        <td class="num">8,973</td>
+        <td class="num">40.1</td>
+        <td class="num neg">₹-12.34</td>
+        <td class="num pos">₹1.33</td>
+        <td class="num pos">₹11,932</td>
+        <td>Keep open; end ₹25 waiver</td>
+      </tr><tr>
+        <td><b>Gurugram</b></td>
+        <td class="num">5,239</td>
+        <td class="num">23.4</td>
+        <td class="num neg">₹-53.49</td>
+        <td class="num neg">₹-39.87</td>
+        <td class="num neg">₹-2,08,872</td>
+        <td>Consolidate 4 → 2 night hubs or pause</td>
+      </tr><tr>
+        <td><b>Hyderabad</b></td>
+        <td class="num">5,061</td>
+        <td class="num">22.6</td>
+        <td class="num neg">₹-54.67</td>
+        <td class="num neg">₹-41.56</td>
+        <td class="num neg">₹-2,10,325</td>
+        <td>Consolidate 4 → 2 night hubs or pause</td>
+      </tr></tbody>
+    </table>
+    <h2>Service Context, Sensitivity &amp; Risks</h2>
+    <div class="note">
+      <b>Forgone Fees:</b> ₹3,93,850 (15,754 free-group night orders × ₹25; untracked promo costs excluded). &nbsp;
+      <b>Service Level:</b> Night own-promise on-time (80.3%, 15-min promise, mean 12.5m) vs Day (66.6%, 10-min promise, mean 9.1m); at a common 10-min threshold, night on-time is <b>28.4%</b>. &nbsp;
+      <b>Margin Sensitivity:</b> Base uses 22% × (GMV − discount − linked refunds); if Zippto funds discounts 100%, night CM drops to ₹-32.82/order. Randomization passed all balance checks (city χ² p=0.4925).
+    </div>
+</body>
+</html>

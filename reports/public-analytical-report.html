@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zippto Night Owl — Public Analytical Report</title>
+<style>
+  @page { size: A4; margin: 15mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #16181d; line-height: 1.48; font-size: 10.5pt; margin: 0; }
+  h1 { font-size: 18pt; margin: 0 0 4px; color: #0f172a; }
+  h2 { font-size: 12.5pt; margin: 16px 0 6px; color: #1e293b; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+  p, li { margin: 5px 0; }
+  ol, ul { padding-left: 18px; margin: 4px 0; }
+  .meta { font-size: 8.8pt; color: #475569; margin-bottom: 8px; }
+  .decision { background: #eff6ff; border-left: 4px solid #1d4ed8; padding: 8px 10px; font-weight: 700; margin: 8px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 9.2pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
+  th { background: #f1f5f9; font-weight: 700; }
+  .num { text-align: right; }
+  .pos { color: #15803d; font-weight: 700; }
+  .neg { color: #b91c1c; font-weight: 700; }
+  .note { background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px 8px; font-size: 8.5pt; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>ZIPTTO NIGHT OWL — Public Analytical Report</h1>
+    <div class="meta">Source coverage: 2026-08-03–2026-11-22 (16 weeks) &nbsp;|&nbsp; Night launch &amp; experiment: 2026-09-28–2026-11-22 (8 weeks)</div>
+    <div class="decision">Stop the ₹25 night delivery-fee waiver and retain the fee.</div>
+    <h2>M1 — Data Quality &amp; Cleaning Summary</h2>
+    <ul>
+      <li><b>Raw → Clean:</b> 3,40,249 raw rows reconciled to 3,16,981 delivered orders (0 invalid timestamps).</li>
+      <li><b>Cross-System Duplicates:</b> Removed 3579 order rows and 123 refund rows (3702 total); 100% matched instants after UTC→IST conversion (<code>app</code> preferred).</li>
+      <li><b>UTC Normalization:</b> 1,02,224 explicit UTC timestamps converted to IST prior to night-window classification.</li>
+      <li><b>640 Disabled-Store Night Records:</b> Confirmed 100% (640/640) are <code>REFUNDED</code> rows logged between 00:00–03:59 IST for daytime orders at day-only stores (0 delivered).</li>
+    </ul>
+    <h2>M3 — The 12 Mandatory Business Questions</h2>
+    <table><thead><tr><th>#</th><th>Question</th><th>Verified Answer</th></tr></thead><tbody><tr><td><b>Q1</b></td><td>Delivered orders after cleaning</td><td>316981</td></tr><tr><td><b>Q2</b></td><td>City net GMV since launch</td><td>Bengaluru: ₹3,21,23,771.74 · Mumbai: ₹2,91,64,027.49 · Gurugram: ₹1,70,17,372.66 · Hyderabad: ₹1,68,15,852.52</td></tr><tr><td><b>Q3</b></td><td>Night order share since launch</td><td>16.89%</td></tr><tr><td><b>Q4</b></td><td>Night/day GMV AOV</td><td>Night ₹475.08 · Day ₹575.3</td></tr><tr><td><b>Q5</b></td><td>Night/day on-time rate</td><td>Night 80.31% (15-min promise; 28.4% at 10-min) · Day 66.58% (10-min)</td></tr><tr><td><b>Q6</b></td><td>Night/day contribution margin per order</td><td>Night ₹-24.36 · Day ₹94.88</td></tr><tr><td><b>Q7</b></td><td>Most negative night CM/order city</td><td>Hyderabad</td></tr><tr><td><b>Q8</b></td><td>Night repeat rate</td><td>85.72%</td></tr><tr><td><b>Q9</b></td><td>Night/day refund rate</td><td>Night 2.72% · Day 1.81%</td></tr><tr><td><b>Q10</b></td><td>Duplicate order rows removed</td><td>3579 order rows; 123 refund rows separately (3702 total)</td></tr><tr><td><b>Q11</b></td><td>Raw UTC timestamp rows</td><td>102224</td></tr><tr><td><b>Q12</b></td><td>Experiment night orders per assigned user</td><td>Free 0.7467 · Control 0.6501 · Lift 14.85%</td></tr></tbody></table>
+    <div class="note"><b>Q5 Promise Threshold Note:</b> Night orders carry a 15-minute promise vs 10-minute daytime promise. At a common 10-minute bar, night on-time is <b>28.4%</b>.</div>
+    <h2>M4 — Experiment Balance &amp; Novelty Readout</h2>
+    <p>Randomization passed allocation (z=0.96, p=0.339), city mix (χ²=2.41, df=3, p=0.4925), and pre-launch orders (p=0.826). Weekly lift decays from +36.6% (Week 1) to ~0% (Week 8), with a statistically significant negative interaction slope (-0.0034/wk, permutation p=0.0005).</p>
+    <h2>Bonus — OLS Linear Trend Forecast &amp; Day Crossover</h2>
+    <p>OLS linear trend over 8 observed launch weeks (slope -51.6 orders/week) with 95% prediction interval (df=6). Additionally, <b>86.3%</b> of night users (7,740/8,968) also place daytime orders.</p>
+    <table><thead><tr><th>Horizon</th><th class="num">Projected Night Orders</th><th class="num">95% Prediction Interval</th></tr></thead><tbody><tr><td>Week +1</td><td class="num">3,436</td><td class="num">3,162 – 3,710</td></tr><tr><td>Week +2</td><td class="num">3,384</td><td class="num">3,091 – 3,678</td></tr><tr><td>Week +3</td><td class="num">3,332</td><td class="num">3,017 – 3,648</td></tr><tr><td>Week +4</td><td class="num">3,281</td><td class="num">2,942 – 3,620</td></tr></tbody></table>
+</body>
+</html>

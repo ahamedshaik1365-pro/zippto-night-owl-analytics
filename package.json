@@ -1,0 +1,14 @@
+{
+  "name": "zippto-night-owl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zippto Night Owl analytics platform",
+  "scripts": {
+    "build:data": "node src/ingest.js",
+    "start": "node server.js",
+    "dev": "node server.js",
+    "verify:sql": "node scripts/verify-sqlite.js",
+    "export:pdf": "node scripts/export-pdfs.js",
+    "test": "node --test"
+  }
+}
