@@ -52,14 +52,14 @@ function sqliteSql(source, question) {
     .replace(/TIMESTAMP '2026-09-28 00:00:00'/g, "'2026-09-28T00:00:00+05:30'")
     .replace(/EXTRACT\(HOUR FROM ([a-z_.]+)\)/gi, "CAST(substr($1,12,2) AS INTEGER)");
   if ([6, 7].includes(question)) {
-    sql = sql.replace("read_json_auto('cost_sheet.json')", 'cost_assumptions');
+    sql = sql.replace(/read_json_auto\('(?:data\/raw\/)?cost_sheet\.json'\)/, 'cost_assumptions');
     sql = sql.replace(/DATE_DIFF\('day', DATE '2026-09-28', \(SELECT MAX\(CAST\(order_ist AS DATE\)\) FROM clean_orders WHERE order_ist >= '2026-09-28T00:00:00\+05:30'\)\)/g,
       "CAST(julianday((SELECT MAX(substr(order_ist,1,10)) FROM clean_orders WHERE order_ist >= '2026-09-28T00:00:00+05:30')) - julianday('2026-09-28') AS INTEGER)");
     sql = sql.replace(/DATE_DIFF\('day', DATE '2026-09-28', MAX\(CAST\(order_ist AS DATE\)\)\)/g,
       "CAST(julianday(MAX(substr(order_ist,1,10))) - julianday('2026-09-28') AS INTEGER)");
     sql = sql.replaceAll("DATE '2026-09-28'", "'2026-09-28'");
   }
-  if (question === 11) sql = sql.replace("REGEXP_MATCHES(created_at, '(Z|[+-]00:00)$')", "(created_at LIKE '%Z' OR created_at LIKE '%+00:00')");
+  if (question === 11) sql = sql.replace("REGEXP_MATCHES(created_at, '(Z|[+-]00:00)$')", "(created_at LIKE '%Z' OR created_at LIKE '%+00:00' OR created_at LIKE '%-00:00')");
   return sql;
 }
 

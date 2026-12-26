@@ -1,6 +1,6 @@
 -- Q6: contribution margin per order, including every enabled store-night.
 -- clean_orders is the de-duplicated delivered layer; the rider table is joined by IST hour.
-WITH assumptions AS (SELECT * FROM read_json_auto('cost_sheet.json')),
+WITH assumptions AS (SELECT * FROM read_json_auto('data/raw/cost_sheet.json')),
 fixed AS (
  SELECT COUNT(*) * (DATE_DIFF('day', DATE '2026-09-28', (SELECT MAX(CAST(order_ist AS DATE)) FROM clean_orders WHERE order_ist >= TIMESTAMP '2026-09-28 00:00:00')) + 1)
         * MAX(night_store_cost_per_store_per_night_inr) AS fixed_cost

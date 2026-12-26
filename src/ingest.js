@@ -31,23 +31,27 @@ function csvCell(v) {
 }
 
 function writeCleanOrdersCsv(clean) {
-  const header = [
-    'order_id', 'customer_id', 'store_id', 'rider_id', 'city', 'order_ist', 'status',
-    'gmv', 'discount', 'delivery_fee', 'refund_gmv', 'promised_minutes',
-    'delivered_minutes', 'is_night', 'since_launch',
-  ];
-  const stream = fs.createWriteStream(path.join(outDir, 'clean_orders.csv'));
-  stream.write(`${header.join(',')}\n`);
-  for (const x of clean) {
-    const ist = new Date(x.ts.getTime() + IST_OFFSET_MS);
-    const values = [
-      x.order_id, x.customer_id, x.store_id, x.rider_id, x.city,
-      ist.toISOString().replace('Z', '+05:30'), x.status, x.gmv, x.discount,
-      x.fee, x.refund, x.promised, x.delivery, x.night, x.since,
+  return new Promise((resolve, reject) => {
+    const header = [
+      'order_id', 'customer_id', 'store_id', 'rider_id', 'city', 'order_ist', 'status',
+      'gmv', 'discount', 'delivery_fee', 'refund_gmv', 'promised_minutes',
+      'delivered_minutes', 'is_night', 'since_launch',
     ];
-    stream.write(`${values.map(csvCell).join(',')}\n`);
-  }
-  stream.end();
+    const stream = fs.createWriteStream(path.join(outDir, 'clean_orders.csv'));
+    stream.on('finish', resolve);
+    stream.on('error', reject);
+    stream.write(`${header.join(',')}\n`);
+    for (const x of clean) {
+      const ist = new Date(x.ts.getTime() + IST_OFFSET_MS);
+      const values = [
+        x.order_id, x.customer_id, x.store_id, x.rider_id, x.city,
+        ist.toISOString().replace('Z', '+05:30'), x.status, x.gmv, x.discount,
+        x.fee, x.refund, x.promised, x.delivery, x.night, x.since,
+      ];
+      stream.write(`${values.map(csvCell).join(',')}\n`);
+    }
+    stream.end();
+  });
 }
 
 async function main() {
@@ -73,14 +77,21 @@ async function main() {
   for (const x of since) {
     const w = Math.floor((x.ts - LAUNCH_THRESHOLD) / 604800000) + 1;
     const key = `Week ${String(w).padStart(2, '0')}`;
-    weeksMap[key] ??= { week: key, orders: 0, night: 0, day: 0, gmv: 0 };
+    weeksMap[key] ??= { week: key, orders: 0, night: 0, day: 0, gmv: 0, nightRows: [] };
     weeksMap[key].orders++;
     weeksMap[key].night += x.night ? 1 : 0;
     weeksMap[key].day += x.night ? 0 : 1;
     weeksMap[key].gmv += x.gmv;
+    if (x.night) weeksMap[key].nightRows.push(x);
   }
   const sortedWeekKeys = Object.keys(weeksMap).sort((a, b) => Number(a.slice(5)) - Number(b.slice(5)));
-  const weekly = sortedWeekKeys.map(k => weeksMap[k]);
+  const weeklyStorePool = econ.enabledStores * 7 * costs.storeCostPerNight;
+  const weekly = sortedWeekKeys.map(k => {
+    const w = weeksMap[k];
+    const wn = econ.agg(w.nightRows);
+    const nightCmPerOrder = wn.count ? (wn.margin - weeklyStorePool) / wn.count : 0;
+    return { week: w.week, orders: w.orders, night: w.night, day: w.day, gmv: w.gmv, nightCmPerOrder };
+  });
 
   const expResult = computeExperiment({
     clean, night, cus, assign, rc, agg: econ.agg, sortedWeekKeys, costs,
@@ -90,12 +101,25 @@ async function main() {
   const nightIds = new Set(night.map(x => x.customer_id));
   const nightUserDay = day.filter(x => nightIds.has(x.customer_id));
   const dayByNightUser = new Set(nightUserDay.map(x => x.customer_id));
+  const nonNightDay = day.filter(x => !nightIds.has(x.customer_id));
+  const nonNightActiveIds = new Set(nonNightDay.map(x => x.customer_id));
+  const totalNonNightAssigned = Math.max(1, assign.rows.length - nightIds.size);
+  const dayOrdersPerNightUser = nightIds.size ? nightUserDay.length / nightIds.size : 0;
+  const dayOrdersPerNonNightActive = nonNightActiveIds.size ? nonNightDay.length / nonNightActiveIds.size : 0;
+  const dayOrdersPerNonNightAssigned = nonNightDay.length / totalNonNightAssigned;
   const nightUserDayMetric = {
     nightUsers: nightIds.size,
     dayActiveUsers: dayByNightUser.size,
     dayActiveRate: nightIds.size ? (dayByNightUser.size / nightIds.size) * 100 : 0,
     dayOrders: nightUserDay.length,
-    dayOrdersPerNightUser: nightIds.size ? nightUserDay.length / nightIds.size : 0,
+    dayOrdersPerNightUser,
+    nonNightDayActiveUsers: nonNightActiveIds.size,
+    nonNightDayOrders: nonNightDay.length,
+    dayOrdersPerNonNightActive,
+    dayOrdersPerNonNightAssigned,
+    liftVsNonNightActivePct: dayOrdersPerNonNightActive
+      ? (dayOrdersPerNightUser / dayOrdersPerNonNightActive - 1) * 100
+      : 0,
   };
 
   const forecast = olsForecast(weekly.map(w => w.night), 4);
@@ -174,23 +198,24 @@ async function main() {
       calendarNights: econ.nights,
     },
     risks: [
-      'Gurugram (23.4) and Hyderabad (22.6) remain below the 39-order restored-fee break-even; consolidate hubs before expanding.',
-      'Pooled experiment lift fades from +36.6% (Week 1) to ~0% (Week 8); steady-state Weeks 6–8 lift is +6.58%.',
-      'Fee-waiver cost (₹3,93,850) is inferred from the ₹25 delivery fee; untracked promo funding would worsen ROI.',
-      'Night (15-min) and Day (10-min) use different promise thresholds; common 10-min night on-time is 28.4%.',
-      `If Zippto funds discounts 100%, night CM falls to ₹${round(econ.sensitivity.nightIfCompanyFundsDiscounts, 2)}/order.`,
+      `Gurugram (${econ.breakEven.cityRestoredFeeSimulation.find(c => c.city === 'Gurugram')?.ordersPerStoreNight.toFixed(1)}) and Hyderabad (${econ.breakEven.cityRestoredFeeSimulation.find(c => c.city === 'Hyderabad')?.ordersPerStoreNight.toFixed(1)}) remain below the ${econ.breakEven.controlBreakEvenOrders}-order restored-fee break-even; consolidate hubs before expanding.`,
+      `Pooled experiment lift fades from +${round(experiment.weekly[0]?.liftPct, 1)}% (Week 1) to ~${round(experiment.weekly.at(-1)?.liftPct, 1)}% (Week ${experiment.weekly.length}); steady-state Weeks 6–8 lift is +${round(steadyState.liftPct, 2)}%.`,
+      `Fee-waiver cost (₹${Math.round(feeWaiverCost).toLocaleString('en-IN')}) is inferred from the ₹25 delivery fee; untracked promo funding would worsen ROI.`,
+      `Night (15-min) and Day (10-min) use different promise thresholds; common 10-min night on-time is ${round(onTime10, 1)}%.`,
+      `If Zippto funds discounts 100%, night CM falls to −₹${Math.abs(econ.sensitivity.nightIfCompanyFundsDiscounts).toFixed(2)}/order.`,
     ],
     periodNote:
       'Order and GMV totals describe the full 16-week source period; experiment and night economics begin 28 September 2026.',
   };
 
+  const fmtRupee2 = v => `${v < 0 ? '−' : ''}₹${Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const questions = [
     ['Delivered orders after cleaning', delivered.length, 'Count of de-duplicated, non-test delivered rows, all weeks.'],
-    ['City net GMV since launch', econ.cities.map(x => `${x.city}: ₹${round(x.netGmv).toLocaleString('en-IN')}`).join(' · '), 'Delivered GMV less linked refund rows, ranked by city.'],
+    ['City net GMV since launch', econ.cities.map(x => `${x.city}: ${fmtRupee2(x.netGmv)}`).join(' · '), 'Delivered GMV less linked refund rows, ranked by city.'],
     ['Night order share since launch', `${round((night.length / since.length) * 100)}%`, 'Delivered orders 00:00–03:59 IST divided by delivered orders since launch.'],
-    ['Night/day GMV AOV', `Night ₹${round(econ.aN.aov)} · Day ₹${round(econ.aD.aov)}`, 'Gross merchandise value divided by delivered orders.'],
+    ['Night/day GMV AOV', `Night ${fmtRupee2(econ.aN.aov)} · Day ${fmtRupee2(econ.aD.aov)}`, 'Gross merchandise value divided by delivered orders.'],
     ['Night/day on-time rate', `Night ${round(econ.aN.onTimePct)}% (15-min promise; ${round(onTime10, 1)}% at 10-min) · Day ${round(econ.aD.onTimePct)}% (10-min)`, 'Delivered minutes ≤ promised minutes among rows with both values present; common 10-min threshold shown for comparability.'],
-    ['Night/day contribution margin per order', `Night ₹${round(econ.aN.cmPer)} · Day ₹${round(econ.aD.cmPer)}`, 'Gross profit on goods (22% × GMV − discount − refunds) + delivery fee − rider, packaging, and allocated store costs.'],
+    ['Night/day contribution margin per order', `Night ${fmtRupee2(econ.aN.cmPer)} · Day ${fmtRupee2(econ.aD.cmPer)}`, `Gross profit on goods (${Math.round(costs.commissionRate * 100)}% × GMV − discount − refunds) + delivery fee − rider, packaging, and allocated store costs.`],
     ['Most negative night CM/order city', econ.cities.filter(x => x.nightOrders).sort((a, b) => a.cmPer - b.cmPer)[0]?.city || 'Insufficient data', 'City with lowest night contribution margin per night order.'],
     ['Night repeat rate', `${round((repeat / (nightCust.size || 1)) * 100)}%`, 'Night customers with 2+ night orders / customers with 1+ night order.'],
     ['Night/day refund rate', `Night ${round((econ.aN.refund / (econ.aN.gmv || 1)) * 100)}% · Day ${round((econ.aD.refund / (econ.aD.gmv || 1)) * 100)}%`, 'Linked refunded GMV divided by delivered GMV.'],
@@ -208,7 +233,7 @@ async function main() {
   const netAll = clean.reduce((s, x) => s + x.gmv - x.refund, 0);
   const data = {
     generatedAt: new Date().toISOString(),
-    period: { start: '2026-09-28', end: econ.end.toISOString().slice(0, 10), weeks: weekly.length },
+    period: { start: '2026-09-28', end: localDate(econ.end), weeks: weekly.length },
     quality,
     overview: {
       orders: delivered.length,
@@ -257,7 +282,7 @@ async function main() {
   };
 
   const cubePayload = buildDashboardCube({ since, night, stores, rc, nights: econ.nights, costs });
-  writeCleanOrdersCsv(clean);
+  await writeCleanOrdersCsv(clean);
 
   const analysisJson = JSON.stringify(data);
   const cubeJson = JSON.stringify(cubePayload);

@@ -1,121 +1,395 @@
-import { $, NAV_NAMES } from './formatters.js';
-import { customersView, economicsView, overviewView, renderDashboardPanel } from './views-core.js';
-import { experimentView, qualityView, questionsView } from './views-analysis.js';
-import {
-  aiView,
-  explorerView,
-  forecastView,
-  memoView,
-  renderExplorerResults,
-} from './views-executive.js';
+import { $, ROUTES, fmtDate } from './formatters.js';
+import { bindChartTooltips } from './charts-core.js';
+import { exportCityHourCsv, exportFilteredSliceCsv, exportQualityCsv, mountCityHourTable } from './table-utils.js';
+import { initCmdk, showToast } from './cmdk.js';
+import { guideView } from './views-guide.js';
+import { landingView, renderHeroPreview, renderSimulationOutput } from './views-landing.js';
+import { economicsView, renderFilteredSlice } from './views-core.js';
+import { customersView, experimentView, forecastView } from './views-analysis.js';
+import { aiLogView, memoView, qualityView, questionsView, renderAskAnswer, renderQuestionResults } from './views-executive.js';
 
-let DATA = null;
-let DASH = [];
-let page = 'overview';
+const state = {
+  data: null,
+  dash: [],
+  route: 'overview',
+  subAnchor: null,
+  ticketMode: 'restored',
+  simDrop: 0,
+  qTab: 'ask',
+  filters: { city: '', hour: '', week: '', group: '' },
+  sqlQuery: '',
+};
 
-async function fetchWithFallback(staticUrl, apiUrl) {
-  const staticRes = await fetch(staticUrl);
-  if (staticRes.ok) return staticRes.json();
-  const apiRes = await fetch(apiUrl);
-  if (apiRes.ok) return apiRes.json();
-  throw new Error('Analysis files not found. Run `node src/ingest.js` first.');
+let rotatorTimer = null;
+
+const THEME_KEY = 'zippto-theme';
+const SUN_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>';
+const MOON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
+
+function applyTheme(theme, persist = false) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore storage errors */ }
+  }
+  const btn = $('#theme-toggle');
+  const icon = $('#theme-icon');
+  const label = $('#theme-label');
+  if (btn) btn.setAttribute('aria-pressed', String(next === 'dark'));
+  if (icon) icon.innerHTML = next === 'dark' ? SUN_SVG : MOON_SVG;
+  if (label) label.textContent = next === 'dark' ? 'Light' : 'Dark';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#171713' : '#f7f5f0');
 }
 
-async function load() {
+function initTheme() {
+  let saved = 'light';
   try {
-    const [analysis, cubeData] = await Promise.all([
-      fetchWithFallback('./data/analysis.json', '/api/analysis'),
-      fetchWithFallback('./data/dashboard-cube.json', '/api/dashboard-cube'),
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === 'dark' || stored === 'light') saved = stored;
+  } catch { /* ignore */ }
+  applyTheme(saved, false);
+  $('#theme-toggle')?.addEventListener('click', () => {
+    const cur = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+    showToast(`Switched to ${next} mode`);
+  });
+}
+
+function startHeroRotator() {
+  clearInterval(rotatorTimer);
+  const wrap = $('#hero-rotator');
+  if (!wrap) return;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const items = [...wrap.querySelectorAll('.rotator-phrase')];
+  if (items.length < 2 || reduced) return;
+  let idx = 0;
+  rotatorTimer = setInterval(() => {
+    const prev = items[idx];
+    idx = (idx + 1) % items.length;
+    const next = items[idx];
+    prev.classList.remove('active');
+    prev.classList.add('exit');
+    setTimeout(() => prev.classList.remove('exit'), 550);
+    next.classList.add('active');
+  }, 2700);
+}
+
+function syncNavIndicator() {
+  const ind = $('#nav-indicator');
+  const active = document.querySelector('.primary-nav .nav-link[aria-current="page"]');
+  if (!ind) return;
+  if (!active || active.offsetWidth === 0) {
+    ind.style.opacity = '0';
+    return;
+  }
+  ind.style.width = `${active.offsetWidth}px`;
+  ind.style.transform = `translateX(${active.offsetLeft}px)`;
+  ind.style.opacity = '1';
+}
+
+function observeReveals() {
+  const els = document.querySelectorAll('.reveal');
+  if (!els.length) return;
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(el => el.classList.add('in'));
+    return;
+  }
+  const io = new IntersectionObserver(
+    entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.08 }
+  );
+  els.forEach(el => io.observe(el));
+}
+
+function setMobileNav(open) {
+  $('#mobile-nav')?.classList.toggle('open', open);
+  $('#menu-btn')?.setAttribute('aria-expanded', String(open));
+}
+
+function parseRoute(raw) {
+  const cleaned = String(raw || 'overview').replace(/^#/, '');
+  if (cleaned === 'economics-cities') return { route: 'economics', subAnchor: 'economics-cities' };
+  if (ROUTES[cleaned]) return { route: cleaned, subAnchor: null };
+  return { route: 'overview', subAnchor: null };
+}
+
+function navigate(rawRoute, options = {}) {
+  const { route, subAnchor } = parseRoute(rawRoute);
+  state.route = route;
+  state.subAnchor = subAnchor;
+  if (options.sqlQuery !== undefined) {
+    state.sqlQuery = options.sqlQuery;
+    state.qTab = 'sql';
+  }
+  if (options.qTab) state.qTab = options.qTab;
+
+  const targetHash = `#${subAnchor || route}`;
+  if (window.location.hash !== targetHash) {
+    history.pushState(null, '', targetHash);
+  }
+  setMobileNav(false);
+  render(true);
+}
+
+async function fetchJson(staticUrl, apiUrl) {
+  const first = await fetch(staticUrl);
+  if (first.ok) return first.json();
+  const fallback = await fetch(apiUrl);
+  if (fallback.ok) return fallback.json();
+  throw new Error(`Could not fetch ${staticUrl} (HTTP ${first.status}).`);
+}
+
+async function loadData() {
+  const main = $('#main-content');
+  try {
+    const [analysis, cube] = await Promise.all([
+      fetchJson('./data/analysis.json', '/api/analysis'),
+      fetchJson('./data/dashboard-cube.json', '/api/dashboard-cube'),
     ]);
-    DATA = analysis;
-    DATA.repeatCube = cubeData.repeat;
-    DASH = cubeData.cube;
-    $('#period').textContent = `◷  ${DATA.period.start} — ${DATA.period.end}`;
-    render();
+    state.data = analysis;
+    state.data.repeatCube = cube.repeat;
+    state.dash = cube.cube;
+
+    const launchRange = `${fmtDate(analysis.period.start)} – ${fmtDate(analysis.period.end)} (${analysis.period.weeks} wks)`;
+    const srcRange = `${fmtDate(analysis.cfoMemo.sourcePeriod.start)} – ${fmtDate(analysis.cfoMemo.sourcePeriod.end)} (${analysis.cfoMemo.sourcePeriod.weeks} wks)`;
+    const footerEl = $('#footer-coverage');
+    if (footerEl) footerEl.textContent = `Full source: ${srcRange} · Launch: ${launchRange} · Zero PII`;
+
+    const initial = parseRoute(window.location.hash || 'overview');
+    state.route = initial.route;
+    state.subAnchor = initial.subAnchor;
+    render(false);
   } catch (err) {
-    const box = $('#content');
-    box.textContent = '';
-    const wrap = document.createElement('div');
-    wrap.className = 'error';
-    const b = document.createElement('b');
-    b.textContent = 'Could not load analytical results';
+    if (!main) return;
+    main.textContent = '';
+    const band = document.createElement('section');
+    band.className = 'band';
+    const cont = document.createElement('div');
+    cont.className = 'container';
+    const box = document.createElement('div');
+    box.className = 'state-box';
+    box.setAttribute('role', 'alert');
+    const h = document.createElement('h2');
+    h.textContent = 'Failed to load verified analytics data';
     const p = document.createElement('p');
-    p.textContent = err.message;
-    wrap.append(b, p);
-    box.append(wrap);
+    p.textContent = `${err.message} Run "node src/ingest.js" if running locally.`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn primary';
+    btn.textContent = 'Retry';
+    btn.addEventListener('click', loadData);
+    box.append(h, p, btn);
+    cont.append(box);
+    band.append(cont);
+    main.append(band);
   }
 }
 
-function render() {
-  if (!DATA) return;
+function bindPageEvents() {
+  const main = $('#main-content');
+  bindChartTooltips(main);
+
+  if (state.route === 'overview') {
+    const syncFilters = () => {
+      state.filters = {
+        city: $('#f-city')?.value || '',
+        hour: $('#f-hour')?.value || '',
+        week: $('#f-week')?.value || '',
+        group: $('#f-group')?.value || '',
+      };
+      renderFilteredSlice(state.data, state.dash, state.filters);
+      $('#empty-reset')?.addEventListener('click', resetFilters);
+      $('#export-slice-csv')?.addEventListener('click', () => {
+        exportFilteredSliceCsv(state.dash, state.filters);
+        showToast('Filtered slice CSV downloaded');
+      });
+    };
+    const resetFilters = () => {
+      state.filters = { city: '', hour: '', week: '', group: '' };
+      ['#f-city', '#f-hour', '#f-week', '#f-group'].forEach(sel => {
+        const el = $(sel);
+        if (el) el.value = '';
+      });
+      syncFilters();
+      showToast('Filters reset to full launch period');
+    };
+    ['#f-city', '#f-hour', '#f-week', '#f-group'].forEach(sel => {
+      $(sel)?.addEventListener('change', syncFilters);
+    });
+    $('#filter-reset')?.addEventListener('click', resetFilters);
+    syncFilters();
+    startHeroRotator();
+    const simSlider = $('#sim-drop');
+    simSlider?.addEventListener('input', e => {
+      state.simDrop = Number(e.target.value);
+      const valEl = $('#sim-drop-val');
+      if (valEl) valEl.textContent = `−${state.simDrop}%`;
+      const outEl = $('#sim-output');
+      if (outEl) outEl.innerHTML = renderSimulationOutput(state.data, state.simDrop);
+    });
+  } else if (state.route === 'economics') {
+    mountCityHourTable($('#cityhour-table-mount'), state.data.economics.byCityHour);
+  } else if (state.route === 'memo') {
+    $('#memo-print-btn')?.addEventListener('click', () => window.print());
+  } else if (state.route === 'quality') {
+    $('#export-quality-csv')?.addEventListener('click', () => {
+      exportQualityCsv(state.data.quality.issues);
+      showToast('Data quality CSV downloaded');
+    });
+  } else if (state.route === 'questions') {
+    const input = $('#sql-search');
+    if (input) {
+      input.value = state.sqlQuery;
+      input.addEventListener('input', e => {
+        state.sqlQuery = e.target.value;
+        renderQuestionResults(state.data, state.sqlQuery);
+      });
+    }
+    $('#sql-clear')?.addEventListener('click', () => {
+      state.sqlQuery = '';
+      if (input) input.value = '';
+      renderQuestionResults(state.data, '');
+    });
+    $('#ask-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      renderAskAnswer(state.data, $('#ask-input')?.value || '');
+    });
+    renderQuestionResults(state.data, state.sqlQuery);
+  }
+}
+
+function render(moveFocus) {
+  if (!state.data) return;
   const views = {
-    overview: () => overviewView(DATA, DASH),
-    economics: () => economicsView(DATA),
-    customers: () => customersView(DATA),
-    experiment: () => experimentView(DATA),
-    quality: () => qualityView(DATA),
-    questions: () => questionsView(DATA),
-    ask: () => explorerView(),
-    memo: () => memoView(DATA),
-    forecast: () => forecastView(DATA),
-    ai: () => aiView(DATA),
+    guide: () => guideView(state.data),
+    overview: () => landingView(state.data, state.dash, state.filters, state.ticketMode, state.simDrop),
+    memo: () => memoView(state.data),
+    economics: () => economicsView(state.data),
+    experiment: () => experimentView(state.data),
+    customers: () => customersView(state.data),
+    forecast: () => forecastView(state.data),
+    quality: () => qualityView(state.data),
+    questions: () => questionsView(state.qTab),
+    'ai-log': () => aiLogView(state.data),
   };
 
-  $('#crumb').textContent = NAV_NAMES[page];
-  $('#content').innerHTML = views[page]();
-  document
-    .querySelectorAll('.nav-item')
-    .forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
+  document.querySelectorAll('.nav-link').forEach(btn => {
+    const active = btn.dataset.route === state.route;
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
 
-  if (page === 'overview') {
-    renderDashboardPanel(DATA, DASH);
-    ['#f-city', '#f-hour', '#f-week', '#f-group'].forEach(sel => {
-      $(sel)?.addEventListener('change', () => renderDashboardPanel(DATA, DASH));
-    });
-  } else if (page === 'ask') {
-    renderExplorerResults(DATA, '');
-    const input = $('#explorer-input');
-    input?.addEventListener('input', e => renderExplorerResults(DATA, e.target.value));
-    $('#explorer-clear')?.addEventListener('click', () => {
-      if (input) input.value = '';
-      renderExplorerResults(DATA, '');
-    });
-  } else if (page === 'quality') {
-    $('#download-quality-btn')?.addEventListener('click', downloadQuality);
+  const main = $('#main-content');
+  main.innerHTML = views[state.route]();
+  bindPageEvents();
+  requestAnimationFrame(syncNavIndicator);
+  observeReveals();
+
+  if (state.subAnchor) {
+    document.getElementById(state.subAnchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (moveFocus) {
+    main.focus({ preventScroll: false });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
-}
-
-function downloadQuality() {
-  const blob = new Blob([JSON.stringify(DATA.quality, null, 2)], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'zippto-quality-report.json';
-  link.click();
-  URL.revokeObjectURL(link.href);
 }
 
 document.addEventListener('click', e => {
-  const nav = e.target.closest('.nav-item');
-  if (nav) {
-    page = nav.dataset.page;
-    render();
-    $('#sidebar').classList.remove('open');
+  const routeEl = e.target.closest('[data-route]');
+  if (routeEl) {
+    e.preventDefault();
+    navigate(routeEl.dataset.route);
     return;
   }
-  const tag = e.target.closest('[data-search-tag]');
-  if (tag && DATA) {
-    const input = $('#explorer-input');
-    if (input) input.value = tag.dataset.searchTag;
-    renderExplorerResults(DATA, tag.dataset.searchTag);
+  const proofEl = e.target.closest('[data-proof]');
+  if (proofEl) {
+    navigate('questions', { sqlQuery: proofEl.dataset.proof });
     return;
   }
-  const sqlBtn = e.target.closest('[data-toggle-sql]');
-  if (sqlBtn) {
-    const sqlBox = sqlBtn.nextElementSibling;
-    if (sqlBox) sqlBox.style.display = sqlBox.style.display === 'block' ? 'none' : 'block';
+  const chipEl = e.target.closest('[data-sql-chip]');
+  if (chipEl && state.data) {
+    state.sqlQuery = chipEl.dataset.sqlChip;
+    const input = $('#sql-search');
+    if (input) input.value = state.sqlQuery;
+    renderQuestionResults(state.data, state.sqlQuery);
+    return;
+  }
+  const askChip = e.target.closest('[data-ask-q]');
+  if (askChip && state.data) {
+    const inp = $('#ask-input');
+    if (inp) inp.value = askChip.dataset.askQ;
+    renderAskAnswer(state.data, askChip.dataset.askQ);
+    return;
+  }
+  const qTabBtn = e.target.closest('[data-qtab]');
+  if (qTabBtn) {
+    state.qTab = qTabBtn.dataset.qtab;
+    document.querySelectorAll('[data-qtab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.qtab === state.qTab)));
+    const askPane = $('#qtab-ask');
+    const sqlPane = $('#qtab-sql');
+    if (askPane) askPane.style.display = state.qTab === 'ask' ? 'block' : 'none';
+    if (sqlPane) sqlPane.style.display = state.qTab === 'sql' ? 'block' : 'none';
+    return;
+  }
+  const ticketBtn = e.target.closest('[data-ticket-mode]');
+  if (ticketBtn && state.data) {
+    state.ticketMode = ticketBtn.dataset.ticketMode;
+    const box = $('#night-ticket');
+    if (box) box.innerHTML = renderHeroPreview(state.data, state.ticketMode);
+    return;
+  }
+  if (e.target.closest('#export-cityhour-csv') && state.data) {
+    exportCityHourCsv(state.data.economics.byCityHour);
+    showToast('City × Hour CSV downloaded');
   }
 });
 
-$('#menu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-$('#refresh').addEventListener('click', load);
-load();
+window.addEventListener('hashchange', () => {
+  const parsed = parseRoute(window.location.hash || 'overview');
+  state.route = parsed.route;
+  state.subAnchor = parsed.subAnchor;
+  render(true);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') setMobileNav(false);
+});
+
+$('#menu-btn')?.addEventListener('click', () => {
+  const open = !$('#mobile-nav')?.classList.contains('open');
+  setMobileNav(open);
+});
+$('#print-btn')?.addEventListener('click', () => {
+  if (state.route !== 'memo') {
+    navigate('memo');
+    requestAnimationFrame(() => setTimeout(() => window.print(), 60));
+  } else {
+    window.print();
+  }
+});
+
+window.addEventListener('resize', () => requestAnimationFrame(syncNavIndicator));
+
+initCmdk({
+  getData: () => state.data,
+  onNavigate: (route, opts) => navigate(route, opts),
+  onAsk: q => {
+    navigate('questions', { qTab: 'ask' });
+    requestAnimationFrame(() => {
+      const inp = $('#ask-input');
+      if (inp) inp.value = q;
+      renderAskAnswer(state.data, q);
+    });
+  },
+});
+
+initTheme();
+loadData();

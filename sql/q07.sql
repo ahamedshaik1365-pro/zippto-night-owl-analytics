@@ -1,5 +1,5 @@
 -- Q7: city with the lowest fully-loaded night contribution per order.
-WITH assumptions AS (SELECT * FROM read_json_auto('cost_sheet.json')),
+WITH assumptions AS (SELECT * FROM read_json_auto('data/raw/cost_sheet.json')),
 night_orders AS (
  SELECT o.city, COUNT(*) AS orders,
         SUM(a.gross_margin_on_goods * (o.gmv-o.discount-o.refund_gmv) + o.delivery_fee

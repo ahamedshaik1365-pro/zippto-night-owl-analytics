@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" fill="none">
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#d6d3cd" fill-opacity="0.55"/>
+    </pattern>
+    <radialGradient id="fade" cx="50%" cy="20%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#fbfbf9" stop-opacity="1"/>
+    </radialGradient>
+    <radialGradient id="warmGlow" cx="82%" cy="30%" r="42%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="480" fill="url(#dots)"/>
+  <rect width="1200" height="480" fill="url(#warmGlow)"/>
+  <rect width="1200" height="480" fill="url(#fade)"/>
+</svg>

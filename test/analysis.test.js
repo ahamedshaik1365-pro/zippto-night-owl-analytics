@@ -190,6 +190,10 @@ if (fs.existsSync(analysisFile)) {
     assert.match(memo, /67 orders\/store-night/);
     assert.match(report, /Stop the ₹25 night delivery-fee waiver/);
     assert.match(report, /REFUNDED/);
+    assert.doesNotMatch(memo, /₹-/);
+    assert.doesNotMatch(report, /₹-/);
+    assert.match(report, /## M2 — Unit Economics/);
+    assert.match(report, /## M7 — AI Judgment/);
   });
 
   test('AI judgment is loaded from docs/AI_LOG.md with at least 3 concrete entries', () => {

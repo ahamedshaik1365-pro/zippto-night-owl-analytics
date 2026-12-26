@@ -6,6 +6,7 @@
 - The duplicate exports represent the same order/refund. All 3,702 repeated IDs have identical instants after timezone normalization. Prefer the `app` record when available; otherwise keep one canonical record.
 - The 102,224 `legacy_pos` timestamps marked with `Z` are UTC. Convert these to IST before assigning the 00:00–03:59 night window. Naive `app` timestamps are already IST.
 - Exclude 900 test rows. Then remove the 10,005 remaining refund rows from the delivered count while linking their absolute negative GMV to the base order. This takes 335,647 rows to 325,642; excluding 8,661 non-delivered/unmodelled rows leaves 316,981 delivered orders.
+- All 640 night-window records from night-disabled stores were verified to be 100% (`640/640`) `REFUNDED` rows logged between 00:00–03:59 IST for daytime orders at day-only stores (`0` delivered).
 
 ## Margin build-up
 
@@ -13,7 +14,7 @@
 
 The supplied 22% is gross margin on goods, not net revenue. Under that base assumption, night CM is −₹24.36 per order after fixed store cost. If Zippto funds discounts fully instead of applying the 22% rate to them, night CM falls to −₹32.82. The funding split is not provided by the dataset and needs finance confirmation.
 
-At ₹2,300 per store-night and current variable contribution, break-even is 51 orders per enabled store-night. Actual volume averages 32.7. Waiving the ₹25 delivery fee on every order raises break-even to 111 orders per store-night.
+Separating paid-fee vs waived-fee orders avoids double-subtracting the ₹25 delivery fee: break-even is **39 orders/store-night** when customers pay ₹25 (`+₹59.13` var CM) versus **67 orders/store-night** if 100% waived (`+₹34.43` var CM), against the blended average of 51 (`+₹45.87`). Actual volume averages 32.8 orders/store-night overall—Bengaluru (`45.0`) and Mumbai (`40.1`) clear the 39-order restored-fee bar, while Gurugram (`23.4`) and Hyderabad (`22.6`) require hub consolidation.
 
 ## Experiment: how it could be wrong
 
