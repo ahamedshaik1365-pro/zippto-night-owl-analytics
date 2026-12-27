@@ -136,7 +136,7 @@ function navigate(rawRoute, options = {}) {
     history.pushState(null, '', targetHash);
   }
   setMobileNav(false);
-  render(true, morphSource);
+  render(!options.instant, morphSource);
 }
 
 async function fetchJson(staticUrl, apiUrl) {
@@ -394,8 +394,8 @@ $('#menu-btn')?.addEventListener('click', () => {
 });
 $('#print-btn')?.addEventListener('click', () => {
   if (state.route !== 'memo') {
-    navigate('memo');
-    requestAnimationFrame(() => setTimeout(() => window.print(), 60));
+    navigate('memo', { instant: true });
+    requestAnimationFrame(() => setTimeout(() => window.print(), 80));
   } else {
     window.print();
   }
