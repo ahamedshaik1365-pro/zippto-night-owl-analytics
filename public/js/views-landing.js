@@ -291,12 +291,12 @@ export function landingView(data, dash, filters, ticketMode = 'restored', simDro
           <h2 class="panel-title" style="font-size:18px;margin-bottom:10px">Audited Outputs &amp; Deep-Dive Proofs</h2>
           <div class="notion-row"><span>Cleaned Delivered Orders</span><strong class="mono">${num(o.orders)}</strong></div>
           <div class="notion-row"><span>Automated Tests &amp; SQLite Checks</span><strong class="mono">26/26 tests · 18/18 SQL</strong></div>
-          <div class="notion-row"><span>Human-Caught AI Defects (M7)</span><strong class="mono">${data.aiJudgment.entries.length} logged fixes</strong></div>
+          <div class="notion-row"><span>Issues Caught in AI Review</span><strong class="mono">${data.aiJudgment.entries.length} documented fixes</strong></div>
           <div class="btn-row no-print" style="margin-top:12px">
             <button type="button" class="btn compact" data-route="questions">Ask &amp; 12 SQL</button>
             <button type="button" class="btn compact" data-route="quality">Data Quality</button>
-            <button type="button" class="btn compact" data-route="ai-log">AI Judgment</button>
-            <button type="button" class="btn compact" data-route="guide">3-Min Guide</button>
+            <button type="button" class="btn compact" data-route="ai-log">AI Verification</button>
+            <button type="button" class="btn compact" data-route="guide">Reading Guide</button>
           </div>
         </div>
       </div>

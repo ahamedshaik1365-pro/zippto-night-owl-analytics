@@ -19,18 +19,18 @@ export function guideView(data) {
       <div class="container">
         ${pageHead(
           'guide',
-          `A 3-minute reading map for judges, executives, and analysts. Coverage: ${fmtDate(m.sourcePeriod.start)}–${fmtDate(m.sourcePeriod.end)} (${m.sourcePeriod.weeks} weeks total; ${data.period.weeks} weeks post-launch).`,
+          `A 3-minute reading guide covering source data (${fmtDate(m.sourcePeriod.start)}–${fmtDate(m.sourcePeriod.end)}, ${m.sourcePeriod.weeks} weeks) and post-launch results (${data.period.weeks} weeks).`,
           `<button type="button" class="btn primary" data-route="overview">Start at Overview →</button>`
         )}
 
         <div class="split-2" style="margin-bottom:24px">
           ${card(
-            'How this site is organized',
-            'Editorial narrative first, deep proofs on demand',
+            'How this dashboard is organized',
+            'Headline findings first, supporting SQL and data on demand',
             `<ol style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px">
-              <li><strong>Overview &amp; CFO Memo:</strong> Executive verdict, financial ledger strip, and 1-page printable recommendation.</li>
+              <li><strong>Overview &amp; CFO Memo:</strong> Decision summary, financial ledger strip, and 1-page printable memo.</li>
               <li><strong>Economics, Experiment, Customers &amp; Forecast:</strong> Reconciled waterfall, novelty decay, city break-even, retention, and OLS trend.</li>
-              <li><strong>12 SQL, Quality &amp; AI Log:</strong> Row-by-row cleaning audit (${num(q.rawRows)} → ${num(q.cleanedDelivered)} orders), searchable SQL queries, and concrete human-caught fixes.</li>
+              <li><strong>Ask &amp; SQL, Data Quality &amp; AI Verification Log:</strong> Row-by-row cleaning audit (${num(q.rawRows)} → ${num(q.cleanedDelivered)} orders), searchable SQL queries, and documented AI mistakes I caught and fixed.</li>
             </ol>`
           )}
           ${card(
@@ -46,10 +46,10 @@ export function guideView(data) {
         </div>
 
         ${card(
-          'Judge Walkthrough Cheat Sheet (3 Core Defense Questions)',
-          'Jump straight to the proving view for any rubric question',
+          'Executive FAQ (3 Key Questions)',
+          'Quick answers linked directly to the underlying analysis',
           `<div class="table-wrap"><table>
-            <thead><tr><th>Judge Question</th><th>Short Verified Answer</th><th>Proof View</th></tr></thead>
+            <thead><tr><th>Key Question</th><th>Verified Answer</th><th>Detail View</th></tr></thead>
             <tbody>
               <tr>
                 <td><strong>Why is night margin negative?</strong></td>

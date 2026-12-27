@@ -4,7 +4,7 @@
 
 export const ROUTES = {
   overview: { label: 'Overview', group: 'Overview', question: 'Is Zippto Night Owl profitable?' },
-  guide: { label: 'Walkthrough Guide', group: 'Walkthrough Guide', question: 'How do I read this case in 3 minutes?' },
+  guide: { label: 'Reading Guide', group: 'Reading Guide', question: 'How do I navigate this analysis in 3 minutes?' },
   memo: { label: 'CFO Memo', group: 'CFO Decision Memo', question: 'What decision should Zippto take?' },
   economics: { label: 'Economics', group: 'Unit Economics', question: 'Where does the night margin go?' },
   experiment: { label: 'Experiment', group: 'Experiment Readout', question: 'Does the free-delivery lift last?' },
@@ -12,7 +12,7 @@ export const ROUTES = {
   forecast: { label: 'Forecast', group: 'Demand Outlook', question: 'Where is night demand heading?' },
   quality: { label: 'Data Quality', group: 'Data Quality Audit', question: 'Can the underlying data be trusted?' },
   questions: { label: 'Ask & SQL', group: 'Ask & SQL Proofs', question: 'Ask the data or inspect all 12 SQL queries' },
-  'ai-log': { label: 'AI Judgment', group: 'AI Judgment Log', question: 'What did we accept or reject from AI?' },
+  'ai-log': { label: 'AI Verification', group: 'AI Verification Log', question: 'Where did I verify or override AI suggestions?' },
 };
 
 export const $ = selector => document.querySelector(selector);

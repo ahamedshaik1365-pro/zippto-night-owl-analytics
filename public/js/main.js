@@ -2,7 +2,7 @@ import { $, ROUTES, fmtDate } from './formatters.js';
 import { bindChartTooltips } from './charts-core.js';
 import { exportCityHourCsv, exportFilteredSliceCsv, exportQualityCsv, mountCityHourTable } from './table-utils.js';
 import { initCmdk, showToast } from './cmdk.js';
-import { animateThemeEclipse, captureMorphSource, runRoutePresence, staggerEntrance } from './motion.js';
+import { animateThemeEclipse, captureMorphSource, initScrollAndTilt, runRoutePresence, staggerEntrance } from './motion.js';
 import { guideView } from './views-guide.js';
 import { landingView, renderHeroPreview, renderSimulationOutput } from './views-landing.js';
 import { economicsView, renderFilteredSlice } from './views-core.js';
@@ -260,7 +260,17 @@ function bindPageEvents() {
     });
     $('#ask-form')?.addEventListener('submit', e => {
       e.preventDefault();
-      renderAskAnswer(state.data, $('#ask-input')?.value || '');
+      const askInp = $('#ask-input');
+      const val = askInp?.value || '';
+      if (askInp) askInp.value = '';
+      renderAskAnswer(state.data, val);
+    });
+    $('#ask-clear-chat')?.addEventListener('click', () => {
+      const out = $('#ask-output');
+      if (out) {
+        while (out.children.length > 1) out.lastElementChild.remove();
+        showToast('Analyst thread cleared');
+      }
     });
     renderQuestionResults(state.data, state.sqlQuery);
   }
@@ -335,7 +345,7 @@ document.addEventListener('click', e => {
   const askChip = e.target.closest('[data-ask-q]');
   if (askChip && state.data) {
     const inp = $('#ask-input');
-    if (inp) inp.value = askChip.dataset.askQ;
+    if (inp) inp.value = '';
     renderAskAnswer(state.data, askChip.dataset.askQ);
     return;
   }
@@ -407,4 +417,5 @@ initCmdk({
 });
 
 initTheme();
+initScrollAndTilt();
 loadData();

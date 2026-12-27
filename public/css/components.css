@@ -216,10 +216,10 @@
 .reveal.in { opacity: 1; transform: translateY(0); }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-/* Spring Route Presence, Shared-Element Morph Ghost & Staggered Entrance */
-.page-main { transition: opacity 0.14s var(--ease), transform 0.18s var(--ease); }
-.page-main.route-exit { opacity: 0; transform: translateY(-8px); }
-.page-main.route-enter { opacity: 1; transform: translateY(0); }
+/* Spatial Camera Route Presence, Shared-Element Morph Ghost & Staggered Entrance */
+.page-main { transition: opacity 0.16s var(--ease), transform 0.24s cubic-bezier(0.22, 1.08, 0.36, 1); transform-origin: top center; }
+.page-main.route-exit { opacity: 0; transform: scale(0.975) translateY(-12px); }
+.page-main.route-enter { opacity: 1; transform: scale(1) translateY(0); }
 
 .morph-ghost {
   position: fixed;

@@ -61,7 +61,7 @@ export function experimentView(data) {
           `Intention-to-treat (ITT) readout across all ${num(totalAssigned)} randomized users. Pooled lift (${pct(e.lift, 2, true)}) decays to ${pct(e.weekly.at(-1)?.liftPct, 1)} by Week ${e.weekly.length}.`,
           `<button type="button" class="btn primary" data-route="economics-cities">City Break-Even Strategy →</button>`
         )}
-        <div class="tldr-bar"><strong>In plain English</strong><span>Free delivery boosted orders in Week 1 (${pct(e.weekly[0]?.liftPct, 1, true)}), faded to ${pct(e.weekly.at(-1)?.liftPct, 1)} by Week ${e.weekly.length}, brought no new buyers, and cut profit per user by one-third.</span></div>
+        <div class="tldr-bar"><strong>Key Takeaway</strong><span>Free delivery boosted orders in Week 1 (${pct(e.weekly[0]?.liftPct, 1, true)}), faded to ${pct(e.weekly.at(-1)?.liftPct, 1)} by Week ${e.weekly.length}, brought no new buyers, and cut profit per user by one-third.</span></div>
         <div class="ledger-strip">
           ${kpiCard({ label: `Free-delivery (n=${num(g.free_delivery.assigned)})`, value: g.free_delivery.perUser.toFixed(4), comparison: 'Night orders / user', proofQuery: 'Q12' })}
           ${kpiCard({ label: `Control (n=${num(g.control.assigned)})`, value: g.control.perUser.toFixed(4), comparison: 'Night orders / user', proofQuery: 'Q12' })}
@@ -186,7 +186,7 @@ export function forecastView(data) {
       <div class="sec-bg">${BG_VISUALS.predictive}</div>
       <div class="container">
         ${pageHead('forecast', 'Indicative 4-week linear trend projection fitted on Weeks 1–8 observed night demand.')}
-        <div class="tldr-bar"><strong>In plain English</strong><span>Night orders dropped ~${Math.abs(Math.round(dropPct))}% from Week 1 (${num(w1)}) to Week ${data.weekly.length} (${num(w8)}); if that pace continues, weekly volume trends toward ~${num(f.at(-1)?.orders)} by Week 12.</span></div>
+        <div class="tldr-bar"><strong>Key Takeaway</strong><span>Night orders dropped ~${Math.abs(Math.round(dropPct))}% from Week 1 (${num(w1)}) to Week ${data.weekly.length} (${num(w8)}); if that pace continues, weekly volume trends toward ~${num(f.at(-1)?.orders)} by Week 12.</span></div>
         <div class="ledger-strip" style="margin-bottom:24px">
           ${kpiCard({ label: 'Week 1 observed night orders', value: num(w1), comparison: 'Launch peak week' })}
           ${kpiCard({ label: 'Week 8 observed night orders', value: num(w8), comparison: `${pct(dropPct, 1)} vs Week 1`, tone: 'neg' })}

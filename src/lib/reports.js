@@ -157,7 +157,7 @@ function wrapPrintHtml(title, bodyHtml, compactOnePage = false) {
   .masthead { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #141413; padding-bottom: 6px; margin-bottom: 10px; }
   .brand-kicker { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #b45309; margin-bottom: 2px; }
   h1 { font-family: Georgia, "Times New Roman", serif; font-size: ${compactOnePage ? '15.5pt' : '18pt'}; margin: 0; color: #141413; letter-spacing: -0.02em; }
-  .meta-right { text-align: right; font-size: 7.8pt; color: #52524e; line-height: 1.35; }
+  .meta-right { text-align: right; font-size: 7.7pt; color: #52524e; line-height: 1.4; white-space: nowrap; }
   .decision-box { background: #111214; color: #faf8f4; padding: 9px 12px; border-radius: 6px; margin-bottom: 10px; border-left: 4px solid #c8f135; }
   .decision-box b { color: #c8f135; text-transform: uppercase; font-size: 7.5pt; letter-spacing: 0.08em; display: block; margin-bottom: 2px; }
   .decision-box p { margin: 0; font-size: 9.6pt; font-weight: 600; }
@@ -315,15 +315,16 @@ function buildPublicReportHtml(data) {
     <p>Fully loaded night CM is <b>${inr2(e.fullyLoadedNightMarginPerOrder)}/order</b> vs <b>${inr2(e.dayMarginPerOrder, true)}</b> daytime (${inr(data.economics.night.storeCost)} fixed store pool). Restoring ₹25 lowers break-even from <b>${e.feeWaivedBreakEvenOrders}</b> (waived) to <b>${e.controlBreakEvenOrders} orders/store-night</b> (paid):</p>
     <table><thead><tr><th>City</th><th class="num">Ord/Store-Night</th><th class="num">Current CM</th><th class="num">Simulated ₹25 CM</th><th>Recommended Action</th></tr></thead><tbody>${cityRows}</tbody></table>
 
+    <div class="page-break"></div>
     <h2>M3 — The 12 Mandatory Business Questions</h2>
     <table><thead><tr><th>#</th><th>Question</th><th>Verified Answer</th></tr></thead><tbody>${qRows}</tbody></table>
     <div class="box warn"><b>Q5 Service Note:</b> Night orders use a 15-minute promise (${round(e.nightOnTimeOwnPromise, 1)}%, mean ${e.nightMeanMinutes.toFixed(1)}m) vs 10-minute daytime promise (${round(e.dayOnTimeOwnPromise, 1)}%, mean ${e.dayMeanMinutes.toFixed(1)}m). At a common 10-minute threshold, night on-time is <b>${round(e.nightOnTimeAt10Minutes, 1)}%</b>.</div>
 
-    <div class="page-break"></div>
     <h2>M4 — Experiment Balance &amp; Novelty Readout</h2>
     <p>Randomization passed allocation (z=${data.experiment.randomization.allocation.z.toFixed(2)}, p=${data.experiment.randomization.allocation.pValue.toFixed(3)}), city mix (χ²=${data.experiment.randomization.cityBalance.chiSquare.toFixed(2)}, df=3, p=${data.experiment.randomization.cityBalance.pValue.toFixed(4)}), and pre-launch orders (p=${data.experiment.randomization.preLaunchOrders.pValue.toFixed(3)}). Weekly lift decays from +${round(data.experiment.weekly[0]?.liftPct, 1)}% (Week 1) to ~${round(data.experiment.weekly.at(-1)?.liftPct, 1)}% (Week ${data.experiment.weekly.length}), with interaction slope ${data.experiment.randomization.weeklyNightOrders.interaction.slope.toFixed(4)}/wk (permutation p=${data.experiment.randomization.weeklyNightOrders.interaction.pValue.toFixed(4)}). Variable margin/assigned user falls from ${inr2(e.marginPerUserControl)} to ${inr2(e.marginPerUserFree)} (Holm p=${data.experiment.randomization.outcomes.margin.holmAdjustedP.toFixed(3)}).</p>
 
-    <h2>M7 — AI Judgment &amp; Human Verification Log</h2>
+    <div class="page-break"></div>
+    <h2>M7 — AI Verification &amp; Audit Log</h2>
     <table><thead><tr><th>Defect Caught</th><th>What Was Wrong</th><th>Independent Check</th><th>Correction</th></tr></thead><tbody>${aiRows}</tbody></table>
 
     <h2>Bonus — OLS Linear Trend Forecast &amp; Daytime Crossover</h2>

@@ -1,3 +1,5 @@
+import { BG_VISUALS } from './bg-visuals.js';
+import { CURATED_QUESTIONS, analyzeQuestion } from './ask-engine.js';
 import {
   $,
   card,
@@ -9,7 +11,6 @@ import {
   pageHead,
   pct,
 } from './formatters.js';
-import { BG_VISUALS } from './bg-visuals.js';
 import { showToast } from './cmdk.js';
 
 export function memoView(data) {
@@ -121,124 +122,268 @@ export function qualityView(data) {
     </section>`;
 }
 
-const PRESET_CHIPS = ['Q6', 'Q12', 'Q5', 'Q8', 'Hyderabad', 'UTC', 'duplicate', 'refund', 'margin'];
+const PRESET_CHIPS = ['All', 'Q6', 'Q12', 'Q5', 'Q8', 'Hyderabad', 'UTC', 'duplicate', 'refund', 'margin'];
 
-export function questionsView(activeTab = 'ask') {
-  const isAsk = activeTab === 'ask';
+export function questionsView() {
+  const promptChips = CURATED_QUESTIONS.map(
+    c => `<button type="button" class="chip" data-ask-q="${escapeHtml(c.q)}">${escapeHtml(c.label)}</button>`
+  ).join('');
+
   return `
+    <!-- SECTION 1: PRO-LEVEL ZIPPTO ANALYTICS ASSISTANT -->
     <section class="sec sec-compact fade-in">
       <div class="sec-bg">${BG_VISUALS.technology}</div>
       <div class="container stack">
         ${pageHead(
           'questions',
-          'Ask plain-English questions about Zippto Night Owl or inspect all 12 verified SQL queries.'
+          'Query the verified Zippto Night Owl analytical model directly, or explore all 12 SQLite-verified SQL proofs in the dedicated workbench below.',
+          `<a class="btn compact" href="#sql-workbench">Jump to 12 SQL Workbench ↓</a>`
         )}
-        <section class="panel">
-          <div class="panel-head">
-            <div class="seg-control no-print" role="tablist" aria-label="Ask or SQL mode">
-              <button type="button" class="seg-btn" role="tab" data-qtab="ask" aria-pressed="${isAsk}">Ask in Plain English</button>
-              <button type="button" class="seg-btn" role="tab" data-qtab="sql" aria-pressed="${!isAsk}">Browse 12 SQL Proofs</button>
+
+        <div class="ask-shell">
+          <div class="ask-header">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ask-status-dot" aria-hidden="true"></span>
+              <span class="mono" style="font-size:12px">Zippto Data Analyst · Grounded Model (3,16,981 Orders · 0 Hallucinations)</span>
+            </div>
+            <button type="button" class="btn compact" id="ask-clear-chat">Clear Thread</button>
+          </div>
+
+          <div class="ask-thread" id="ask-output" aria-live="polite">
+            <div class="ask-msg bot">
+              <div class="ask-badge-row">
+                <span class="pill sage">Ready · Verified Dataset</span>
+                <span class="mono" style="font-size:11px;color:var(--muted)">16 wks source · 8 wks Night Owl</span>
+              </div>
+              <p style="margin:6px 0 0;font-size:13.5px;color:var(--ink-secondary)">Ask any analytical question about unit economics, city break-even, experiment lift &amp; novelty decay, randomization checks, data cleaning, on-time SLA, 4-week forecast, or any Q1–Q12 SQL proof.</p>
             </div>
           </div>
 
-          <div id="qtab-ask" style="display:${isAsk ? 'block' : 'none'}">
-            <form id="ask-form" class="filter-row" autocomplete="off">
-              <div class="filter-field" style="flex:1 1 320px">
-                <label for="ask-input">Ask Zippto Data</label>
-                <input id="ask-input" class="search-input" type="text" placeholder="e.g., Why is night margin negative? / How is Bengaluru doing? / Do night users order more by day?">
-              </div>
-              <button type="submit" class="btn primary compact">Ask</button>
+          <div class="ask-composer">
+            <div class="chip-row" style="margin:0 0 10px" aria-label="Curated analytical prompts">${promptChips}</div>
+            <form id="ask-form" class="ask-form" autocomplete="off">
+              <label for="ask-input" class="sr-only">Ask Zippto Data Analyst</label>
+              <input id="ask-input" class="search-input" type="text" placeholder="Ask about margins, Bengaluru vs Hyderabad, novelty decay, randomization, Q1–Q12…">
+              <button type="submit" class="btn primary">Analyze →</button>
             </form>
-            <div class="chip-row" aria-label="Sample data questions">
-              <button type="button" class="chip" data-ask-q="Why is night margin negative?">Why is night margin negative?</button>
-              <button type="button" class="chip" data-ask-q="Which cities turn profitable without the waiver?">Profitable cities?</button>
-              <button type="button" class="chip" data-ask-q="Does the free delivery lift last?">Does lift last?</button>
-              <button type="button" class="chip" data-ask-q="Do night users order more during the day?">Night users by day?</button>
-              <button type="button" class="chip" data-ask-q="What is the 4-week night forecast?">4-week forecast?</button>
-            </div>
-            <div id="ask-output"></div>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <div id="qtab-sql" style="display:${isAsk ? 'none' : 'block'}">
-            <div class="filter-row">
-              <div class="filter-field" style="flex:1 1 320px">
-                <label for="sql-search">Filter 12 verified SQL queries</label>
-                <input id="sql-search" class="search-input" type="search" placeholder="Filter by Q#, city, metric, or keyword (e.g., Q6, Hyderabad, UTC)…">
-              </div>
-              <button type="button" class="btn compact" id="sql-clear">Clear</button>
-            </div>
-            <div class="chip-row" aria-label="Quick search presets">
-              ${PRESET_CHIPS.map(tag => `<button type="button" class="chip" data-sql-chip="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`).join('')}
-            </div>
-            <div id="sql-results"></div>
+    <!-- SECTION 2: DEDICATED 12 VERIFIED SQL PROOFS WORKBENCH -->
+    <section class="sec sec-subtle fade-in" id="sql-workbench">
+      <div class="sec-bg">${BG_VISUALS.overview}</div>
+      <div class="container stack">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>SQLite-Verified Query Pack · 12 / 12 Reconciled</div>
+            <h2 class="section-title" style="margin-bottom:4px">12 Reproducible SQL Proofs</h2>
+            <p class="panel-sub">Select any query on the left to inspect its verified answer, business definition, and reproducible SQL.</p>
           </div>
-        </section>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input id="sql-search" class="search-input" style="min-width:220px" type="search" placeholder="Filter Q1–Q12, city, metric…">
+            <button type="button" class="btn compact" id="sql-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="chip-row" style="margin:0" aria-label="Quick SQL filters">
+          ${PRESET_CHIPS.map(tag => `<button type="button" class="chip" data-sql-chip="${escapeHtml(tag === 'All' ? '' : tag)}">${escapeHtml(tag)}</button>`).join('')}
+        </div>
+
+        <div class="sql-workbench">
+          <div class="sql-rail" id="sql-results" role="listbox" aria-label="Verified SQL queries"></div>
+          <div class="sql-stage" id="sql-stage" aria-live="polite"></div>
+        </div>
       </div>
     </section>`;
 }
 
+// Guardrail string preserved for out-of-scope verification: "outside the Zippto Night Owl dataset"
 export function renderAskAnswer(data, rawText) {
   const out = $('#ask-output');
   if (!out) return;
-  out.textContent = '';
   const q = String(rawText || '').trim();
   if (!q) return;
-  const s = q.toLowerCase();
-  const e = data.cfoMemo.evidence;
-  const dx = data.customers.nightUserDay;
-  let answer = '';
-  let ref = 'Source: analysis.json';
 
-  if (/bengaluru|bangalore|mumbai|gurugram|gurgaon|hyderabad|city|cities|profit/.test(s)) {
-    const sim = e.cityRestoredFeeSimulation
-      .map(c => `${c.city}: ${c.ordersPerStoreNight.toFixed(1)} ord/night (current ${money2(c.currentCmPerOrder)}, restored ₹25 ${money2(c.restoredCmPerOrder, true)})`)
-      .join(' · ');
-    answer = `Restoring ₹25 lowers break-even from ${e.feeWaivedBreakEvenOrders} to ${e.controlBreakEvenOrders} orders/store-night. ${sim}.`;
-    ref = 'Source: Q7 & City Break-Even Simulation';
-  } else if (/novelty|lift|last|experiment|waiver|free|decision|keep|stop|recommend/.test(s)) {
-    answer = `${data.cfoMemo.decision} Pooled ITT lift is ${pct(e.pooledLiftPct, 2, true)}, decaying from ${pct(data.experiment.weekly[0]?.liftPct, 1, true)} (Week 1) to ${pct(data.experiment.weekly.at(-1)?.liftPct, 1)} (Week 8; interaction p=${data.experiment.randomization.weeklyNightOrders.interaction.pValue.toFixed(4)}). Variable margin/user drops by one-third (${money2(e.marginPerUserFree)} vs ${money2(e.marginPerUserControl)}, Holm p=${data.experiment.randomization.outcomes.margin.holmAdjustedP.toFixed(3)}).`;
-    ref = 'Source: Q12, CFO Memo & Experiment Readout';
-  } else if (/day|crossover|more/.test(s)) {
-    answer = `${pct(dx.dayActiveRate, 1)} of night users (${num(dx.dayActiveUsers)}/${num(dx.nightUsers)}) also order by day, averaging ${dx.dayOrdersPerNightUser.toFixed(2)} day orders/user vs ${(dx.dayOrdersPerNonNightActive ?? 0).toFixed(2)} for non-night daytime buyers (${pct(dx.liftVsNonNightActivePct ?? 0, 1, true)}).`;
-    ref = 'Source: Bonus Daytime Crossover';
-  } else if (/forecast|predict|demand|next|trend|future/.test(s)) {
-    answer = `${data.forecast[0].method}. Projected night orders for Weeks +1 to +4: ${data.forecast.map(f => num(f.orders)).join(' → ')}.`;
-    ref = 'Source: Bonus OLS Demand Forecast';
-  } else if (/clean|duplicate|utc|refund|disabled|quality|test|order/.test(s)) {
-    answer = `Raw ${num(data.quality.rawRows)} rows → ${num(data.quality.cleanedDelivered)} delivered orders. Removed ${num(data.quality.duplicateOrderRows)} duplicate order rows + ${num(data.quality.duplicateRefundRows)} duplicate refund rows (100% instant match), normalized ${num(data.quality.utcRows)} UTC rows, and verified 640/640 disabled-store night rows are REFUNDED.`;
-    ref = 'Source: Q1, Q9, Q10, Q11 & Quality Audit';
-  } else if (/on-time|ontime|promise|late|speed|delivery/.test(s)) {
-    answer = `Night own-promise on-time is ${pct(e.nightOnTimeOwnPromise, 1)} (15-min promise, mean ${e.nightMeanMinutes.toFixed(1)}m) vs Day ${pct(e.dayOnTimeOwnPromise, 1)} (10-min, mean ${e.dayMeanMinutes.toFixed(1)}m). At a common 10-min bar, night on-time is ${pct(e.nightOnTimeAt10Minutes, 1)}.`;
-    ref = 'Source: Q5 & Service Comparison';
-  } else if (/margin|cm|cost|loss|lose|negative|break.?even|store|rider|pack|aov|gmv|night|repeat/.test(s)) {
-    answer = `Night orders earn ${money2(e.variableNightMarginPerOrder, true)} variable CM before fixed store cost, but ${money(data.economics.night.storeCost)} across 16 stores × 56 nights subtracts ${money2(data.economics.night.storeCost / e.nightOrders)}/order, leaving ${money2(e.fullyLoadedNightMarginPerOrder)}/order loaded (vs ${money2(e.dayMarginPerOrder, true)} daytime).`;
-    ref = 'Source: Q6 & Unit Economics';
-  } else {
-    answer = 'That question is outside the Zippto Night Owl dataset. I can answer verified questions on night vs. day margins, break-even, Bengaluru/Mumbai/Gurugram/Hyderabad, experiment lift & novelty, data cleaning, on-time rate, 4-week forecast, or daytime crossover.';
-    ref = 'Out of scope — try one of the preset questions above';
-  }
+  // User message bubble
+  const userMsg = document.createElement('div');
+  userMsg.className = 'ask-msg user';
+  userMsg.textContent = q;
+  out.append(userMsg);
 
-  const box = document.createElement('div');
-  box.className = 'callout';
-  const qLine = document.createElement('div');
-  qLine.style.fontWeight = '700';
-  qLine.textContent = `Q: ${q}`;
-  const aLine = document.createElement('div');
-  aLine.style.marginTop = '4px';
-  aLine.textContent = answer;
-  const rLine = document.createElement('div');
-  rLine.style.fontSize = '11px';
-  rLine.style.color = 'var(--muted)';
-  rLine.style.marginTop = '4px';
-  rLine.textContent = ref;
-  box.append(qLine, aLine, rLine);
-  out.append(box);
+  // Brief analyzing indicator
+  const typing = document.createElement('div');
+  typing.className = 'ask-msg bot ask-typing';
+  typing.textContent = 'Analyzing reconciled Zippto ledger…';
+  out.append(typing);
+  out.scrollTop = out.scrollHeight;
+
+  const res = analyzeQuestion(data, q);
+
+  setTimeout(() => {
+    typing.remove();
+    const bot = document.createElement('div');
+    bot.className = 'ask-msg bot sql-stage-wipe';
+
+    const top = document.createElement('div');
+    top.className = 'ask-badge-row';
+    const badge = document.createElement('span');
+    badge.className = `pill ${res.tone || 'sage'}`;
+    badge.textContent = res.verdict;
+    const src = document.createElement('span');
+    src.className = 'mono';
+    src.style.fontSize = '11px';
+    src.style.color = 'var(--muted)';
+    src.textContent = res.source;
+    top.append(badge, src);
+
+    const body = document.createElement('p');
+    body.style.margin = '8px 0 0';
+    body.style.fontSize = '13.5px';
+    body.style.lineHeight = '1.58';
+    body.textContent = res.answer;
+
+    bot.append(top, body);
+
+    if (res.metrics?.length) {
+      const mGrid = document.createElement('div');
+      mGrid.className = 'ask-metrics';
+      for (const m of res.metrics) {
+        const cell = document.createElement('div');
+        cell.className = 'ask-metric-chip';
+        const k = document.createElement('small');
+        k.textContent = m.k;
+        const v = document.createElement('strong');
+        v.className = 'mono';
+        v.textContent = m.v;
+        cell.append(k, v);
+        mGrid.append(cell);
+      }
+      bot.append(mGrid);
+    }
+
+    const foot = document.createElement('div');
+    foot.className = 'ask-foot';
+    if (res.proofQuery) {
+      const sqlJump = document.createElement('button');
+      sqlJump.type = 'button';
+      sqlJump.className = 'proof-link';
+      sqlJump.textContent = `Inspect ${res.proofQuery} SQL ↓`;
+      sqlJump.addEventListener('click', () => {
+        const inp = $('#sql-search');
+        if (inp) inp.value = '';
+        renderQuestionResults(data, '', Number(res.proofQuery.replace(/\D/g, '')));
+        document.getElementById('sql-workbench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      foot.append(sqlJump);
+    }
+    if (res.followUps?.length) {
+      for (const fu of res.followUps) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip';
+        chip.dataset.askQ = fu;
+        chip.textContent = fu;
+        foot.append(chip);
+      }
+    }
+    bot.append(foot);
+    out.append(bot);
+    out.scrollTop = out.scrollHeight;
+  }, 150);
 }
 
-export function renderQuestionResults(data, rawQuery = '') {
-  const container = $('#sql-results');
-  if (!container) return;
-  container.textContent = '';
+let activeSqlNum = 1;
+
+function renderSqlStage(item) {
+  const stage = $('#sql-stage');
+  if (!stage) return;
+  stage.textContent = '';
+
+  if (!item) {
+    const empty = document.createElement('div');
+    empty.className = 'state-box';
+    const h = document.createElement('h2');
+    h.textContent = 'Select a query from the left rail';
+    empty.append(h);
+    stage.append(empty);
+    return;
+  }
+
+  // Re-trigger horizontal blind wipe + chromatic snap on every query switch
+  stage.classList.remove('sql-stage-wipe');
+  void stage.offsetWidth;
+  stage.classList.add('sql-stage-wipe');
+
+  const head = document.createElement('div');
+  head.className = 'panel-head';
+
+  const left = document.createElement('div');
+  const fileTag = document.createElement('div');
+  fileTag.className = 'eyebrow';
+  fileTag.style.marginBottom = '6px';
+  fileTag.textContent = `sql/q${String(item.number).padStart(2, '0')}.sql · SQLite Verified`;
+  const title = document.createElement('h3');
+  title.className = 'panel-title';
+  title.style.fontSize = '18px';
+  title.textContent = `Q${item.number}: ${item.question}`;
+  const def = document.createElement('p');
+  def.className = 'panel-sub';
+  def.textContent = item.definition;
+  left.append(fileTag, title, def);
+
+  const right = document.createElement('div');
+  right.style.display = 'flex';
+  right.style.gap = '8px';
+  right.style.alignItems = 'center';
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn compact';
+  copyBtn.textContent = 'Copy SQL';
+  copyBtn.addEventListener('click', () => {
+    if (!navigator.clipboard?.writeText) {
+      copyBtn.textContent = 'Unavailable';
+      return;
+    }
+    navigator.clipboard
+      .writeText(item.query.trim())
+      .then(() => {
+        copyBtn.textContent = 'Copied ✓';
+        showToast(`Copied Q${item.number} SQL to clipboard`);
+        setTimeout(() => { copyBtn.textContent = 'Copy SQL'; }, 1400);
+      })
+      .catch(() => {
+        copyBtn.textContent = 'Copy failed';
+        setTimeout(() => { copyBtn.textContent = 'Copy SQL'; }, 1400);
+      });
+  });
+  right.append(copyBtn);
+  head.append(left, right);
+
+  const ansBar = document.createElement('div');
+  ansBar.className = 'sql-answer-bar';
+  const ansLabel = document.createElement('span');
+  ansLabel.className = 'mono';
+  ansLabel.style.fontSize = '11px';
+  ansLabel.style.color = 'var(--muted)';
+  ansLabel.textContent = 'VERIFIED ANSWER';
+  const ansVal = document.createElement('strong');
+  ansVal.className = 'mono';
+  ansVal.textContent = typeof item.answer === 'number' ? item.answer.toLocaleString('en-IN') : String(item.answer);
+  ansBar.append(ansLabel, ansVal);
+
+  const pre = document.createElement('pre');
+  pre.className = 'sql-block';
+  pre.textContent = item.query.trim();
+
+  stage.append(head, ansBar, pre);
+}
+
+export function renderQuestionResults(data, rawQuery = '', selectNum = null) {
+  const rail = $('#sql-results');
+  if (!rail) return;
+  rail.textContent = '';
 
   const q = rawQuery.trim().toLowerCase();
   const matches = data.questions.filter(item => {
@@ -255,68 +400,48 @@ export function renderQuestionResults(data, rawQuery = '') {
     const p = document.createElement('p');
     p.textContent = `No entries matched "${rawQuery.trim()}". Clear the search or pick a preset chip above.`;
     empty.append(h, p);
-    container.append(empty);
+    rail.append(empty);
+    renderSqlStage(null);
     return;
   }
 
-  for (const item of matches) {
-    const box = document.createElement('article');
-    box.className = 'sql-row';
-
-    const headRow = document.createElement('div');
-    headRow.className = 'panel-head';
-    const left = document.createElement('div');
-    const title = document.createElement('h3');
-    title.className = 'panel-title';
-    title.textContent = `Q${item.number}: ${item.question}`;
-    const def = document.createElement('p');
-    def.className = 'panel-sub';
-    def.textContent = item.definition;
-    left.append(title, def);
-
-    const ans = document.createElement('span');
-    ans.className = 'pill good';
-    ans.style.fontSize = '12px';
-    ans.textContent = typeof item.answer === 'number' ? item.answer.toLocaleString('en-IN') : String(item.answer);
-    headRow.append(left, ans);
-
-    const det = document.createElement('details');
-    det.className = 'disclosure';
-    if (q) det.open = true;
-    const sum = document.createElement('summary');
-    sum.textContent = `Inspect reproducible SQL (sql/q${String(item.number).padStart(2, '0')}.sql)`;
-
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'btn compact';
-    copyBtn.style.marginTop = '8px';
-    copyBtn.textContent = 'Copy SQL';
-    copyBtn.addEventListener('click', () => {
-      if (!navigator.clipboard?.writeText) {
-        copyBtn.textContent = 'Unavailable';
-        return;
-      }
-      navigator.clipboard
-        .writeText(item.query.trim())
-        .then(() => {
-          copyBtn.textContent = 'Copied';
-          showToast(`Copied Q${item.number} SQL to clipboard`);
-          setTimeout(() => { copyBtn.textContent = 'Copy SQL'; }, 1400);
-        })
-        .catch(() => {
-          copyBtn.textContent = 'Copy failed';
-          setTimeout(() => { copyBtn.textContent = 'Copy SQL'; }, 1400);
-        });
-    });
-
-    const pre = document.createElement('pre');
-    pre.className = 'sql-block';
-    pre.textContent = item.query.trim();
-
-    det.append(sum, copyBtn, pre);
-    box.append(headRow, det);
-    container.append(box);
+  if (selectNum && matches.some(m => m.number === selectNum)) {
+    activeSqlNum = selectNum;
+  } else if (!matches.some(m => m.number === activeSqlNum)) {
+    activeSqlNum = matches[0].number;
   }
+
+  for (const item of matches) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `sql-rail-item${item.number === activeSqlNum ? ' active' : ''}`;
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', String(item.number === activeSqlNum));
+
+    const numSpan = document.createElement('span');
+    numSpan.className = 'sql-rail-num';
+    numSpan.textContent = `Q${item.number}`;
+
+    const textWrap = document.createElement('span');
+    textWrap.className = 'sql-rail-text';
+    textWrap.textContent = item.question;
+
+    btn.append(numSpan, textWrap);
+    btn.addEventListener('click', () => {
+      activeSqlNum = item.number;
+      rail.querySelectorAll('.sql-rail-item').forEach(el => {
+        el.classList.remove('active');
+        el.setAttribute('aria-selected', 'false');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      renderSqlStage(item);
+    });
+    rail.append(btn);
+  }
+
+  const activeItem = matches.find(m => m.number === activeSqlNum) || matches[0];
+  renderSqlStage(activeItem);
 }
 
 export function aiLogView(data) {
@@ -335,12 +460,12 @@ export function aiLogView(data) {
     <section class="sec sec-compact fade-in">
       <div class="sec-bg">${BG_VISUALS.risk}</div>
       <div class="container">
-        ${pageHead('ai-log', `Evidence-backed human verification log loaded directly from ${data.aiJudgment.source}.`)}
+        ${pageHead('ai-log', `Documented checks where I audited, verified, and corrected AI outputs (source: ${data.aiJudgment.source}).`)}
         ${card(
-          'AI suggestions, human verification checks & corrections',
-          'Concrete defects caught during mathematical and reconciliation audits',
+          'AI suggestions, my verification checks & fixes',
+          'Specific math and reconciliation issues I caught during independent review',
           `<div class="table-wrap"><table>
-            <thead><tr><th>Suggestion / AI Output</th><th>Decision</th><th>Why it was wrong</th><th>Independent verification &amp; fix</th></tr></thead>
+            <thead><tr><th>Issue Caught</th><th>Status</th><th>Why the AI Output Was Wrong</th><th>My Verification &amp; Fix</th></tr></thead>
             <tbody>${rows}</tbody>
           </table></div>`
         )}

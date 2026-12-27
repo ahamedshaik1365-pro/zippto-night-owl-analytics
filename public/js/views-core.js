@@ -324,7 +324,7 @@ export function economicsView(data) {
       <div class="sec-bg">${BG_VISUALS.dataInsights}</div>
       <div class="container">
         ${pageHead('economics', 'Reconciled night vs. day margin waterfall, city break-even sensitivity, and sortable City × Hour ledger.')}
-        <div class="tldr-bar"><strong>In plain English</strong><span>Every night order makes ${money2(e.variableNightMarginPerOrder, true)} before store overhead, but paying ${money(assumptions.storeCostPerEnabledStoreNight)}/night per dark store pulls night orders to ${money2(n.cmPer)} each.</span></div>
+        <div class="tldr-bar"><strong>Key Takeaway</strong><span>Every night order makes ${money2(e.variableNightMarginPerOrder, true)} before store overhead, but paying ${money(assumptions.storeCostPerEnabledStoreNight)}/night per dark store pulls night orders to ${money2(n.cmPer)} each.</span></div>
         <div class="ledger-strip">
           ${kpiCard({ label: 'Night Profit / Order (CM)', value: money2(n.cmPer), comparison: `−₹${cmGap.toFixed(2)} vs Day`, period: '8 wks · loaded', tone: 'neg', proofQuery: 'Q6' })}
           ${kpiCard({ label: 'Fixed Store Pool', value: money(n.storeCost), comparison: `${num(data.economics.storeNights)} store-nights`, period: `${data.economics.enabledStores} stores`, proofQuery: 'Q6' })}
