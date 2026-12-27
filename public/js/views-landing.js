@@ -156,10 +156,10 @@ export function landingView(data, dash, filters, ticketMode = 'restored', simDro
           <p class="lead">Every number traces back to raw CSV files with zero manual edits and automated SQLite cross-checks.</p>
         </div>
         <div class="flow-4">
-          <div class="step-item"><span class="step-num">STEP 01</span><h3>Clean &amp; Normalize</h3><p>${num(q.rawRows)} raw rows → ${num(q.cleanedDelivered)} delivered orders. ${num(q.utcRows)} UTC stamps converted to IST; ${num(q.duplicatesRemoved)} cross-system duplicates removed.</p></div>
-          <div class="step-item"><span class="step-num">STEP 02</span><h3>Unit Economics</h3><p>22% goods GP + fee − hourly rider (₹58 night) − ₹7 pack − ${money(data.economics.night.storeCost)} fixed store pool across 16 stores × 56 nights.</p></div>
-          <div class="step-item"><span class="step-num">STEP 03</span><h3>Experiment Tests</h3><p>ITT analysis over all ${num(totalUsers)} users with 1,999-iteration Monte Carlo permutation tests, Holm correction, and weekly novelty slope.</p></div>
-          <div class="step-item"><span class="step-num">STEP 04</span><h3>SQL &amp; Cube Verification</h3><p>18/18 independent SQLite query checks reconciled against a zero-PII pre-aggregated dashboard cube.</p></div>
+          <div class="step-item card-morph" data-route="quality" role="button" tabindex="0"><span class="step-num">STEP 01 · INSPECT ↗</span><h3>Clean &amp; Normalize</h3><p>${num(q.rawRows)} raw rows → ${num(q.cleanedDelivered)} delivered orders. ${num(q.utcRows)} UTC stamps converted to IST; ${num(q.duplicatesRemoved)} cross-system duplicates removed.</p></div>
+          <div class="step-item card-morph" data-route="economics" role="button" tabindex="0"><span class="step-num">STEP 02 · INSPECT ↗</span><h3>Unit Economics</h3><p>22% goods GP + fee − hourly rider (₹58 night) − ₹7 pack − ${money(data.economics.night.storeCost)} fixed store pool across 16 stores × 56 nights.</p></div>
+          <div class="step-item card-morph" data-route="experiment" role="button" tabindex="0"><span class="step-num">STEP 03 · INSPECT ↗</span><h3>Experiment Tests</h3><p>ITT analysis over all ${num(totalUsers)} users with 1,999-iteration Monte Carlo permutation tests, Holm correction, and weekly novelty slope.</p></div>
+          <div class="step-item card-morph" data-route="questions" role="button" tabindex="0"><span class="step-num">STEP 04 · INSPECT ↗</span><h3>SQL &amp; Cube Verification</h3><p>18/18 independent SQLite query checks reconciled against a zero-PII pre-aggregated dashboard cube.</p></div>
         </div>
       </div>
     </section>
@@ -266,9 +266,9 @@ export function landingView(data, dash, filters, ticketMode = 'restored', simDro
           <p class="lead">Actionable city-by-city plan aligned identically with the 1-page printable CFO Decision Memo.</p>
         </div>
         <div class="grid-3">
-          <div class="panel"><span class="pill good">Step 1 · Day 1–14</span><h3 class="panel-title" style="margin:10px 0 6px">Bengaluru: Restore ₹25 Fee</h3><p class="panel-sub">45.0 orders/store-night (+13% buffer above 39 bar). Pause trial only if weekly volume drops &gt;12%.</p></div>
-          <div class="panel"><span class="pill warn">Step 2 · Day 14 Gate</span><h3 class="panel-title" style="margin:10px 0 6px">Mumbai: Decide After Trial</h3><p class="panel-sub">40.1 orders/store-night (~3% narrow buffer). Roll out ₹25 fee only if Bengaluru elasticity stays under 3%.</p></div>
-          <div class="panel"><span class="pill bad">Step 3 · Day 30 Plan</span><h3 class="panel-title" style="margin:10px 0 6px">Gurugram &amp; Hyderabad: Consolidate</h3><p class="panel-sub">At 23.4 and 22.6 orders/store-night, consolidate 4 → 2 night hubs to halve fixed store-night overhead.</p></div>
+          <div class="panel card-morph" data-route="memo" role="button" tabindex="0"><span class="pill good">Step 1 · Day 1–14</span><h3 class="panel-title" style="margin:10px 0 6px">Bengaluru: Restore ₹25 Fee ↗</h3><p class="panel-sub">45.0 orders/store-night (+13% buffer above 39 bar). Pause trial only if weekly volume drops &gt;12%.</p></div>
+          <div class="panel card-morph" data-route="economics-cities" role="button" tabindex="0"><span class="pill warn">Step 2 · Day 14 Gate</span><h3 class="panel-title" style="margin:10px 0 6px">Mumbai: Decide After Trial ↗</h3><p class="panel-sub">40.1 orders/store-night (~3% narrow buffer). Roll out ₹25 fee only if Bengaluru elasticity stays under 3%.</p></div>
+          <div class="panel card-morph" data-route="memo" role="button" tabindex="0"><span class="pill bad">Step 3 · Day 30 Plan</span><h3 class="panel-title" style="margin:10px 0 6px">Gurugram &amp; Hyderabad: Consolidate ↗</h3><p class="panel-sub">At 23.4 and 22.6 orders/store-night, consolidate 4 → 2 night hubs to halve fixed store-night overhead.</p></div>
         </div>
         <div class="btn-row no-print"><button type="button" class="btn primary" data-route="memo">Open Full 1-Page CFO Memo →</button></div>
       </div>

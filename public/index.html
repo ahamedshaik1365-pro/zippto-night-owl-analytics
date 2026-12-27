@@ -34,7 +34,19 @@
 
       <div class="header-actions">
         <button type="button" class="theme-toggle no-print" id="theme-toggle" aria-label="Switch color theme" aria-pressed="false" title="Toggle Light / Dark theme">
-          <span id="theme-icon" aria-hidden="true"></span>
+          <svg class="celestial-svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <mask id="celestial-moon-mask">
+              <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+              <circle class="celestial-cutout" cx="25" cy="4" r="7" fill="#000000"/>
+            </mask>
+            <circle class="celestial-core" cx="12" cy="12" r="5.5" fill="currentColor" mask="url(#celestial-moon-mask)"/>
+            <g class="celestial-rays" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="12" y1="1.8" x2="12" y2="3.8"/><line x1="12" y1="20.2" x2="12" y2="22.2"/>
+              <line x1="1.8" y1="12" x2="3.8" y2="12"/><line x1="20.2" y1="12" x2="22.2" y2="12"/>
+              <line x1="4.8" y1="4.8" x2="6.2" y2="6.2"/><line x1="17.8" y1="17.8" x2="19.2" y2="19.2"/>
+              <line x1="4.8" y1="19.2" x2="6.2" y2="17.8"/><line x1="17.8" y1="6.2" x2="19.2" y2="4.8"/>
+            </g>
+          </svg>
           <span class="theme-label" id="theme-label">Dark</span>
         </button>
         <button type="button" class="btn compact no-print" id="cmdk-btn" title="Quick jump or ask the data (Ctrl+K)">Search / Ask <span class="kbd">⌘K</span></button>

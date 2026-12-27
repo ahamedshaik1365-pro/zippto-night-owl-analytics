@@ -2,6 +2,7 @@ import { $, ROUTES, fmtDate } from './formatters.js';
 import { bindChartTooltips } from './charts-core.js';
 import { exportCityHourCsv, exportFilteredSliceCsv, exportQualityCsv, mountCityHourTable } from './table-utils.js';
 import { initCmdk, showToast } from './cmdk.js';
+import { animateThemeEclipse, captureMorphSource, runRoutePresence, staggerEntrance } from './motion.js';
 import { guideView } from './views-guide.js';
 import { landingView, renderHeroPreview, renderSimulationOutput } from './views-landing.js';
 import { economicsView, renderFilteredSlice } from './views-core.js';
@@ -23,8 +24,6 @@ const state = {
 let rotatorTimer = null;
 
 const THEME_KEY = 'zippto-theme';
-const SUN_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>';
-const MOON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
 
 function applyTheme(theme, persist = false) {
   const next = theme === 'dark' ? 'dark' : 'light';
@@ -33,10 +32,8 @@ function applyTheme(theme, persist = false) {
     try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore storage errors */ }
   }
   const btn = $('#theme-toggle');
-  const icon = $('#theme-icon');
   const label = $('#theme-label');
   if (btn) btn.setAttribute('aria-pressed', String(next === 'dark'));
-  if (icon) icon.innerHTML = next === 'dark' ? SUN_SVG : MOON_SVG;
   if (label) label.textContent = next === 'dark' ? 'Light' : 'Dark';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', next === 'dark' ? '#171713' : '#f7f5f0');
@@ -49,10 +46,11 @@ function initTheme() {
     if (stored === 'dark' || stored === 'light') saved = stored;
   } catch { /* ignore */ }
   applyTheme(saved, false);
-  $('#theme-toggle')?.addEventListener('click', () => {
+  const btn = $('#theme-toggle');
+  btn?.addEventListener('click', () => {
     const cur = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     const next = cur === 'dark' ? 'light' : 'dark';
-    applyTheme(next, true);
+    animateThemeEclipse(btn, () => applyTheme(next, true));
     showToast(`Switched to ${next} mode`);
   });
 }
@@ -124,6 +122,7 @@ function parseRoute(raw) {
 
 function navigate(rawRoute, options = {}) {
   const { route, subAnchor } = parseRoute(rawRoute);
+  const morphSource = options.morphSource || null;
   state.route = route;
   state.subAnchor = subAnchor;
   if (options.sqlQuery !== undefined) {
@@ -137,7 +136,7 @@ function navigate(rawRoute, options = {}) {
     history.pushState(null, '', targetHash);
   }
   setMobileNav(false);
-  render(true);
+  render(true, morphSource);
 }
 
 async function fetchJson(staticUrl, apiUrl) {
@@ -267,7 +266,7 @@ function bindPageEvents() {
   }
 }
 
-function render(moveFocus) {
+function render(moveFocus, morphSource = null) {
   if (!state.data) return;
   const views = {
     guide: () => guideView(state.data),
@@ -289,16 +288,25 @@ function render(moveFocus) {
   });
 
   const main = $('#main-content');
-  main.innerHTML = views[state.route]();
-  bindPageEvents();
-  requestAnimationFrame(syncNavIndicator);
-  observeReveals();
+  const mount = () => {
+    main.innerHTML = views[state.route]();
+    bindPageEvents();
+    requestAnimationFrame(syncNavIndicator);
+    observeReveals();
 
-  if (state.subAnchor) {
-    document.getElementById(state.subAnchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } else if (moveFocus) {
-    main.focus({ preventScroll: false });
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (state.subAnchor) {
+      document.getElementById(state.subAnchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (moveFocus) {
+      main.focus({ preventScroll: false });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  };
+
+  if (moveFocus) {
+    runRoutePresence(main, mount, morphSource);
+  } else {
+    mount();
+    staggerEntrance(main);
   }
 }
 
@@ -306,12 +314,14 @@ document.addEventListener('click', e => {
   const routeEl = e.target.closest('[data-route]');
   if (routeEl) {
     e.preventDefault();
-    navigate(routeEl.dataset.route);
+    const morphSource = captureMorphSource(routeEl);
+    navigate(routeEl.dataset.route, { morphSource });
     return;
   }
   const proofEl = e.target.closest('[data-proof]');
   if (proofEl) {
-    navigate('questions', { sqlQuery: proofEl.dataset.proof });
+    const morphSource = captureMorphSource(proofEl);
+    navigate('questions', { sqlQuery: proofEl.dataset.proof, morphSource });
     return;
   }
   const chipEl = e.target.closest('[data-sql-chip]');
@@ -361,6 +371,11 @@ window.addEventListener('hashchange', () => {
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') setMobileNav(false);
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.card-morph[data-route]')) {
+    e.preventDefault();
+    const cardEl = e.target.closest('.card-morph[data-route]');
+    navigate(cardEl.dataset.route, { morphSource: captureMorphSource(cardEl) });
+  }
 });
 
 $('#menu-btn')?.addEventListener('click', () => {

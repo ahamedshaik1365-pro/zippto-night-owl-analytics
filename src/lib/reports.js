@@ -47,7 +47,7 @@ function buildCfoMemoMarkdown(data) {
     .join('\n');
 
   return [
-    '# ZIPTTO NIGHT OWL — CFO DECISION MEMO',
+    '# ZIPPTO NIGHT OWL — CFO DECISION MEMO',
     '',
     `**Source coverage:** ${m.sourcePeriod.start}–${m.sourcePeriod.end} (${m.sourcePeriod.weeks} weeks).  **Night launch and experiment:** ${data.period.start}–${data.period.end} (${data.period.weeks} weeks).`,
     '',
@@ -87,8 +87,15 @@ function buildPublicReportMarkdown(data) {
     .map(x => `| ${x.title} | ${x.wrong} | ${x.checked} | ${x.correction} |`)
     .join('\n');
 
+  const qIssueRows = data.quality.issues
+    .map(
+      x =>
+        `| ${x.issue} | ${x.affectedRows.toLocaleString('en-IN')} | ${x.action} | ${x.before.toLocaleString('en-IN')} | ${x.after.toLocaleString('en-IN')} |`
+    )
+    .join('\n');
+
   return [
-    '# ZIPTTO NIGHT OWL — Public Analytical Report',
+    '# ZIPPTO NIGHT OWL — Public Analytical Report',
     '',
     `**Source coverage:** ${m.sourcePeriod.start} to ${m.sourcePeriod.end} (${m.sourcePeriod.weeks} weeks).  **Night launch & experiment:** ${data.period.start} to ${data.period.end} (${data.period.weeks} weeks).`,
     '',
@@ -98,9 +105,10 @@ function buildPublicReportMarkdown(data) {
     '',
     '## M1 — Data Quality & Root Causes',
     '',
-    `- Raw rows: **${data.quality.rawRows.toLocaleString('en-IN')}** → Cleaned delivered orders: **${data.quality.cleanedDelivered.toLocaleString('en-IN')}**.`,
-    `- Cross-system duplicates removed: **${data.quality.duplicateOrderRows.toLocaleString('en-IN')}** order rows + **${data.quality.duplicateRefundRows.toLocaleString('en-IN')}** refund rows (**${data.quality.duplicatesRemoved.toLocaleString('en-IN')}** total; 100% instant match after UTC→IST normalization; \`app\` preferred).`,
-    `- Explicit UTC timestamps normalized to IST: **${data.quality.utcRows.toLocaleString('en-IN')}** rows.`,
+    '| Check / Issue | Rows Affected | Rule & Fix | Before | After |',
+    '|---|---:|---|---:|---:|',
+    qIssueRows,
+    '',
     `- **${data.quality.nightDisabledStoreRows} night records from night-disabled stores:** Verified 100% (**${data.quality.nightDisabledStoreStatusCounts.REFUNDED || 0}/${data.quality.nightDisabledStoreRows}**) are \`REFUNDED\` rows logged between 00:00–03:59 IST for daytime orders at day-only stores (0 delivered).`,
     '',
     '## M2 — Unit Economics & City Break-Even',
@@ -184,7 +192,7 @@ ${bodyHtml}
 </html>`;
 }
 
-function buildCfoMemoHtml(data) {
+function buildCfoMemoBodyHtml(data) {
   const m = data.cfoMemo;
   const e = m.evidence;
   const exp = data.experiment;
@@ -203,11 +211,9 @@ function buildCfoMemoHtml(data) {
     )
     .join('');
 
-  return wrapPrintHtml(
-    'Zippto Night Owl — CFO Decision Memo',
-    `<div class="masthead">
+  return `<div class="masthead">
       <div>
-        <div class="brand-kicker">Zippto Night Owl · Executive Decision Memo</div>
+        <div class="brand-kicker">Zippto Night Owl · 1-Page Executive CFO Decision Memo (M6)</div>
         <h1>Night Delivery Unit Economics &amp; Fee Strategy</h1>
       </div>
       <div class="meta-right">
@@ -248,9 +254,11 @@ function buildCfoMemoHtml(data) {
       <div class="box">
         <b>4. Governance, Randomization &amp; Cadence:</b> Randomization passed all balance checks (allocation p=${exp.randomization.allocation.pValue.toFixed(3)}, city χ² p=${exp.randomization.cityBalance.pValue.toFixed(4)}, pre-launch p=${exp.randomization.preLaunchOrders.pValue.toFixed(3)}). <b>Owner:</b> Growth &amp; Dark-Store Ops Lead · Launch 2-week Bengaluru trial → Day 14 elasticity &amp; Mumbai go/no-go → Day 30 Gurugram/Hyderabad hub consolidation.
       </div>
-    </div>`,
-    true
-  );
+    </div>`;
+}
+
+function buildCfoMemoHtml(data) {
+  return wrapPrintHtml('Zippto Night Owl — CFO Decision Memo', buildCfoMemoBodyHtml(data), true);
 }
 
 function buildPublicReportHtml(data) {
@@ -275,9 +283,17 @@ function buildPublicReportHtml(data) {
     .map(f => `<tr><td>Week +${f.weekAhead}</td><td class="num">${Math.round(f.orders).toLocaleString('en-IN')}</td><td class="num">${Math.round(f.lower).toLocaleString('en-IN')} – ${Math.round(f.upper).toLocaleString('en-IN')}</td></tr>`)
     .join('');
 
+  const qIssueHtml = data.quality.issues
+    .map(
+      x => `<tr><td><b>${esc(x.issue)}</b></td><td class="num">${x.affectedRows.toLocaleString('en-IN')}</td><td>${esc(x.action)}</td><td class="num">${x.before.toLocaleString('en-IN')}</td><td class="num">${x.after.toLocaleString('en-IN')}</td></tr>`
+    )
+    .join('');
+
   return wrapPrintHtml(
     'Zippto Night Owl — Public Analytical Report',
-    `<div class="masthead">
+    `${buildCfoMemoBodyHtml(data)}
+    <div class="page-break"></div>
+    <div class="masthead">
       <div>
         <div class="brand-kicker">Zippto Night Owl · Full Analytical Report (M1–M7 &amp; Bonus)</div>
         <h1>Data Audit, Unit Economics &amp; Experiment Readout</h1>
@@ -288,18 +304,12 @@ function buildPublicReportHtml(data) {
       </div>
     </div>
 
-    <div class="decision-box">
-      <b>Executive Verdict (M6)</b>
-      <p>${esc(m.decision)} Trial Bengaluru first, decide on Mumbai at Day 14, and consolidate Gurugram &amp; Hyderabad night hubs.</p>
-    </div>
-
     <h2>M1 — Data Quality &amp; Cleaning Reconciliation</h2>
-    <ul>
-      <li><b>Raw → Clean:</b> ${data.quality.rawRows.toLocaleString('en-IN')} raw rows reconciled to <b>${data.quality.cleanedDelivered.toLocaleString('en-IN')}</b> delivered orders (0 invalid timestamps).</li>
-      <li><b>Cross-System Duplicates:</b> Removed ${data.quality.duplicateOrderRows.toLocaleString('en-IN')} order rows + ${data.quality.duplicateRefundRows.toLocaleString('en-IN')} refund rows (${data.quality.duplicatesRemoved.toLocaleString('en-IN')} total); 100% matched instants after UTC→IST conversion (<code>app</code> preferred).</li>
-      <li><b>UTC Normalization:</b> ${data.quality.utcRows.toLocaleString('en-IN')} explicit UTC timestamps converted to IST prior to 00:00–03:59 classification; 900 test rows excluded; 10,005 refunds linked.</li>
-      <li><b>${data.quality.nightDisabledStoreRows} Disabled-Store Night Records:</b> Confirmed 100% (${data.quality.nightDisabledStoreStatusCounts.REFUNDED || 0}/${data.quality.nightDisabledStoreRows}) are <code>REFUNDED</code> rows logged after midnight for daytime orders (0 delivered).</li>
-    </ul>
+    <table>
+      <thead><tr><th>Check / Issue</th><th class="num">Rows Affected</th><th>Rule &amp; Fix</th><th class="num">Before</th><th class="num">After</th></tr></thead>
+      <tbody>${qIssueHtml}</tbody>
+    </table>
+    <div class="box"><b>Disabled-Store Night Audit:</b> Confirmed 100% (${data.quality.nightDisabledStoreStatusCounts.REFUNDED || 0}/${data.quality.nightDisabledStoreRows}) of night-window rows at day-only stores are <code>REFUNDED</code> rows logged after midnight for daytime orders (0 delivered).</div>
 
     <h2>M2 — Unit Economics &amp; City Break-Even</h2>
     <p>Fully loaded night CM is <b>${inr2(e.fullyLoadedNightMarginPerOrder)}/order</b> vs <b>${inr2(e.dayMarginPerOrder, true)}</b> daytime (${inr(data.economics.night.storeCost)} fixed store pool). Restoring ₹25 lowers break-even from <b>${e.feeWaivedBreakEvenOrders}</b> (waived) to <b>${e.controlBreakEvenOrders} orders/store-night</b> (paid):</p>

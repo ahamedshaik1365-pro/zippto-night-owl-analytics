@@ -216,5 +216,37 @@
 .reveal.in { opacity: 1; transform: translateY(0); }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
+/* Spring Route Presence, Shared-Element Morph Ghost & Staggered Entrance */
+.page-main { transition: opacity 0.14s var(--ease), transform 0.18s var(--ease); }
+.page-main.route-exit { opacity: 0; transform: translateY(-8px); }
+.page-main.route-enter { opacity: 1; transform: translateY(0); }
+
+.morph-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 75;
+  pointer-events: none;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  will-change: transform, width, height, opacity;
+}
+
+.stagger-in {
+  animation: springSlideUp 0.46s cubic-bezier(0.22, 1.08, 0.36, 1) var(--stagger-delay, 0ms) both;
+}
+
+@keyframes springSlideUp {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.card-morph {
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.22, 1.08, 0.36, 1), border-color 0.18s ease, box-shadow 0.22s ease;
+}
+.card-morph:hover { transform: translateY(-3px); border-color: var(--sage); box-shadow: var(--shadow-md); }
+.card-morph:active { transform: scale(0.985); }
+
 @media (max-width: 1024px) { .ledger-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ledger-cell { border-bottom: 1px solid var(--border); } }
 @media (max-width: 640px) { .ledger-strip { grid-template-columns: 1fr; } .ledger-cell { border-right: 0; } }

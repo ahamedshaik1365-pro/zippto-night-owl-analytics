@@ -1,4 +1,4 @@
-# ZIPTTO NIGHT OWL — Public Analytical Report
+# ZIPPTO NIGHT OWL — Public Analytical Report
 
 **Source coverage:** 2026-08-03 to 2026-11-22 (16 weeks).  **Night launch & experiment:** 2026-09-28 to 2026-11-22 (8 weeks).
 
@@ -8,9 +8,17 @@
 
 ## M1 — Data Quality & Root Causes
 
-- Raw rows: **3,40,249** → Cleaned delivered orders: **3,16,981**.
-- Cross-system duplicates removed: **3,579** order rows + **123** refund rows (**3,702** total; 100% instant match after UTC→IST normalization; `app` preferred).
-- Explicit UTC timestamps normalized to IST: **1,02,224** rows.
+| Check / Issue | Rows Affected | Rule & Fix | Before | After |
+|---|---:|---|---:|---:|
+| Duplicate order rows | 3,579 | Remove repeated non-refund order IDs; prefer app over legacy_pos after timestamp normalization. All 3702 duplicate pairs have identical instants after UTC conversion. | 3,40,249 | 3,36,670 |
+| Duplicate refund rows | 123 | Remove repeated refund IDs ending in -R; link the remaining negative refund value to its base order. | 3,36,670 | 3,36,547 |
+| Test orders | 900 | Exclude is_test=True before analysis | 3,36,547 | 3,35,647 |
+| UTC / IST timestamps | 1,02,224 | Normalize 102224 explicit UTC (Z or +00:00) stamps to IST before assigning the midnight window; interpret naive stamps as IST; exclude 0 invalid timestamps | 3,35,647 | 3,35,647 |
+| City aliases / spellings | 1,00,931 | Map known aliases to canonical city names | 3,35,647 | 3,35,647 |
+| Refund rows | 10,005 | Keep refund rows out of the delivered count; link their absolute negative GMV by base order ID to the delivered order. | 3,35,647 | 3,25,642 |
+| Non-delivered / unmodelled statuses | 8,661 | Exclude cancelled, returned, and other non-delivered rows from delivered-order analysis. | 3,25,642 | 3,16,981 |
+| Night records from night-disabled stores | 640 | Verified root cause: 100% (640/640) are REFUNDED rows logged between 00:00–03:59 IST for daytime orders at day-only stores (0 delivered). | 640 | 640 |
+
 - **640 night records from night-disabled stores:** Verified 100% (**640/640**) are `REFUNDED` rows logged between 00:00–03:59 IST for daytime orders at day-only stores (0 delivered).
 
 ## M2 — Unit Economics & City Break-Even
@@ -80,6 +88,7 @@ GROUP BY period ORDER BY period;
 
 ```sql
 -- Q5: On-time delivery rate night vs day since launch
+-- Note: Night promise is 15 min vs Day 10 min; replacing `<= promised_minutes` with `<= 10` gives 28.35% night on-time.
 SELECT CASE WHEN EXTRACT(HOUR FROM order_ist) < 4 THEN 'night' ELSE 'day' END AS period,
        100.0 * COUNT(*) FILTER (WHERE delivered_minutes <= promised_minutes)
        / NULLIF(COUNT(*) FILTER (WHERE delivered_minutes IS NOT NULL AND promised_minutes IS NOT NULL), 0) AS on_time_pct

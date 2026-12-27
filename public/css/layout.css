@@ -107,7 +107,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--border-strong);
@@ -118,10 +118,25 @@
   font-weight: 400;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.18s cubic-bezier(0.22, 1.08, 0.36, 1);
 }
 
 .theme-toggle:hover { background: var(--bg-subtle); border-color: var(--sage); }
+.theme-toggle:active { transform: scale(0.95); }
+
+.celestial-svg { overflow: visible; flex-shrink: 0; }
+.celestial-core { transform-origin: 12px 12px; transition: transform 0.45s cubic-bezier(0.22, 1.08, 0.36, 1); }
+.celestial-cutout { transition: transform 0.48s cubic-bezier(0.22, 1.08, 0.36, 1); transform: translate(0, 0); }
+.celestial-rays { transform-origin: 12px 12px; transition: transform 0.45s cubic-bezier(0.22, 1.08, 0.36, 1), opacity 0.32s ease; }
+
+[data-theme="dark"] .celestial-core { transform: scale(1.36); }
+[data-theme="dark"] .celestial-cutout { transform: translate(-9px, 5px); }
+[data-theme="dark"] .celestial-rays { transform: rotate(90deg) scale(0.15); opacity: 0; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; }
 
 .menu-toggle {
   display: none;

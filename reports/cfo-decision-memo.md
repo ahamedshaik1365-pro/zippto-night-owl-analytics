@@ -1,4 +1,4 @@
-# ZIPTTO NIGHT OWL — CFO DECISION MEMO
+# ZIPPTO NIGHT OWL — CFO DECISION MEMO
 
 **Source coverage:** 2026-08-03–2026-11-22 (16 weeks).  **Night launch and experiment:** 2026-09-28–2026-11-22 (8 weeks).
 
