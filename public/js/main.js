@@ -250,13 +250,13 @@ function bindPageEvents() {
       input.value = state.sqlQuery;
       input.addEventListener('input', e => {
         state.sqlQuery = e.target.value;
-        renderQuestionResults(state.data, state.sqlQuery);
+        renderQuestionResults(state.data, state.sqlQuery, null, true);
       });
     }
     $('#sql-clear')?.addEventListener('click', () => {
       state.sqlQuery = '';
       if (input) input.value = '';
-      renderQuestionResults(state.data, '');
+      renderQuestionResults(state.data, '', 1, true);
     });
     $('#ask-form')?.addEventListener('submit', e => {
       e.preventDefault();
@@ -339,7 +339,7 @@ document.addEventListener('click', e => {
     state.sqlQuery = chipEl.dataset.sqlChip;
     const input = $('#sql-search');
     if (input) input.value = state.sqlQuery;
-    renderQuestionResults(state.data, state.sqlQuery);
+    renderQuestionResults(state.data, state.sqlQuery, null, true);
     return;
   }
   const askChip = e.target.closest('[data-ask-q]');

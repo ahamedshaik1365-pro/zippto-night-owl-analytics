@@ -380,16 +380,35 @@ function renderSqlStage(item) {
   stage.append(head, ansBar, pre);
 }
 
-export function renderQuestionResults(data, rawQuery = '', selectNum = null) {
+export function renderQuestionResults(data, rawQuery = '', selectNum = null, forceFirst = false) {
   const rail = $('#sql-results');
   if (!rail) return;
   rail.textContent = '';
 
   const q = rawQuery.trim().toLowerCase();
-  const matches = data.questions.filter(item => {
-    if (!q) return true;
-    const hay = `q${item.number} ${item.question} ${item.answer} ${item.definition} ${item.query}`.toLowerCase();
-    return hay.includes(q);
+  const scoreMatch = item => {
+    if (!q) return 1;
+    if (`q${item.number}` === q) return 100;
+    const title = item.question.toLowerCase();
+    const ans = String(item.answer).toLowerCase();
+    const def = item.definition.toLowerCase();
+    const sql = item.query.toLowerCase();
+    if (title.includes(q)) return 80;
+    if (ans.includes(q)) return 60;
+    if (def.includes(q)) return 40;
+    if (sql.includes(q)) return 20;
+    return 0;
+  };
+
+  const matches = data.questions
+    .map(item => ({ item, score: scoreMatch(item) }))
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.item.number - b.item.number)
+    .map(x => x.item);
+
+  document.querySelectorAll('[data-sql-chip]').forEach(btn => {
+    const val = (btn.dataset.sqlChip || '').toLowerCase();
+    btn.classList.toggle('active', val === q);
   });
 
   if (!matches.length) {
@@ -407,7 +426,7 @@ export function renderQuestionResults(data, rawQuery = '', selectNum = null) {
 
   if (selectNum && matches.some(m => m.number === selectNum)) {
     activeSqlNum = selectNum;
-  } else if (!matches.some(m => m.number === activeSqlNum)) {
+  } else if (forceFirst || !matches.some(m => m.number === activeSqlNum)) {
     activeSqlNum = matches[0].number;
   }
 
